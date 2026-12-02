@@ -49,11 +49,12 @@
   "overrides": {
     "braces": "https://github.com/affromero/braces/archive/ab55ec393269eeed9af90b2ae9a7c6faa41064df.tar.gz",
     "katex": "$katex",
-    "minimatch@^10.0.0": "11.0.3",
+    "minimatch@^10.0.0": "11.0.9",
     "postcss": "^8.5.17",
     "thesidedoor-core": {
       "zod": "$zod"
-    }
+    },
+    "ws@^8.0.0": "8.23.0"
   },
   "dependencies": {
     "@babel/standalone": "8.1.3",
