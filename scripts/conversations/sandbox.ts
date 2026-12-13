@@ -38,12 +38,12 @@ async function render(): Promise<void> {
       htmlLabels: false,
     });
     const result = await mermaid.render("imported-diagram", source);
-    document.body.append(
-      DOMPurify.sanitize(result.svg, {
-        RETURN_DOM_FRAGMENT: true,
-        USE_PROFILES: { svg: true, svgFilters: true },
-      }),
-    );
+    const fragment = DOMPurify.sanitize(result.svg, {
+      RETURN_DOM_FRAGMENT: true,
+      USE_PROFILES: { svg: true, svgFilters: true },
+    });
+    if (!fragment) throw new Error("The diagram could not be sanitized.");
+    document.body.append(fragment);
   } else if (kind === "html-preview") await renderHtml(source);
   else if (kind === "react-preview") {
     const { renderReact } = await import("./react");

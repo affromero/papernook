@@ -103,6 +103,12 @@ test("imported conversations render images, tables, formulas and isolated diagra
     await frame.scrollIntoViewIfNeeded();
     await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
     const artifact = page.frameLocator('iframe[title="HTML artifact"]');
+    await expect(artifact.locator('a[href^="javascript:"]')).toHaveCount(0);
+    await expect(
+      page
+        .frameLocator('iframe[title="Mermaid diagram"]')
+        .locator("svg script"),
+    ).toHaveCount(0);
     await expect(
       artifact.getByText("Parent isolated", { exact: true }),
     ).toBeVisible();
