@@ -92,3 +92,11 @@ npx playwright install --with-deps chromium webkit   # e2e prerequisite; the pus
   No Conventional Commits, no Co-Authored-By.
 - better-sqlite3 stays in `serverExternalPackages` and compiles inside the
   Docker image; never copy a macOS-built binary.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
