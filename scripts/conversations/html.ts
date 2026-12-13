@@ -21,7 +21,7 @@ export async function renderHtml(source: string): Promise<void> {
     if (/^on[a-z0-9]+$/.test(event.attrName))
       handlers.push({ node, name: event.attrName, text: event.attrValue });
   });
-  let fragment: DocumentFragment;
+  let fragment: DocumentFragment | null;
   try {
     fragment = DOMPurify.sanitize(source, {
       RETURN_DOM_FRAGMENT: true,
@@ -31,6 +31,7 @@ export async function renderHtml(source: string): Promise<void> {
     DOMPurify.removeHooks("uponSanitizeElement");
     DOMPurify.removeHooks("uponSanitizeAttribute");
   }
+  if (!fragment) throw new Error("The HTML preview could not be sanitized.");
   if (scripts.some((script) => script.external))
     throw new Error(
       "This artifact requires an external script that is not included in the import.",
