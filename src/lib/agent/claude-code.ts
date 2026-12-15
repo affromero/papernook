@@ -29,6 +29,12 @@ import {
   minimalAgentEnvironment,
 } from "./invocation";
 import {
+  isCliBridgeConfigured,
+  streamViaCliBridge,
+  toBridgeAttachments,
+  toBridgeEffort,
+} from "./bridge/cli-bridge";
+import {
   DEFAULT_TIMEOUT_MS,
   type AgentProvider,
   type AgentTurn,
@@ -312,6 +318,31 @@ async function* streamClaudeRaw(
 ): AsyncGenerator<string> {
   turn.signal?.throwIfAborted();
   const timeoutMs = turn.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const sshHost = getClaudeSshHost();
+  if (isCliBridgeConfigured() && !sshHost) {
+    const model = configuredModel(config);
+    const effort = toBridgeEffort(configuredEffort(config));
+    const attachments = toBridgeAttachments(turn.images);
+    yield* streamViaCliBridge(
+      {
+        provider: "claude-code",
+        ...(model ? { model } : {}),
+        ...(effort ? { effort } : {}),
+        systemPrompt: turn.system,
+        prompt: turn.prompt,
+        streaming: true,
+        useWebSearch: Boolean(turn.allowWeb),
+        ...(attachments ? { attachments } : {}),
+        timeoutMs,
+      },
+      {
+        signal: turn.signal,
+        maxOutputChars: turn.maxOutputChars,
+        observer,
+      },
+    );
+    return;
+  }
   const { args, stdin } = await buildArgs(turn, config);
   const invocation = createClaudeInvocation();
   let stderr = "";

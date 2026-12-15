@@ -4,7 +4,17 @@ import { dataRoot } from "../data-dir";
 import type { AiState } from "./state";
 import { codexEnvironment } from "./codex";
 import { apiProviders } from "thesidedoor-core/ai/providers";
+import {
+  LocalCliExecutor,
+  type CliModelOption,
+} from "thesidedoor-core/runtime/cli-bridge";
 import { apiCredentials } from "./api";
+import { agyEnvironment } from "./bridge/agy";
+import {
+  cliBridgeCacheKey,
+  getCliBridgeClient,
+  isCliBridgeConfigured,
+} from "./bridge/cli-bridge";
 import {
   configuredModel,
   readAiState,
@@ -224,6 +234,26 @@ export function resetModelCache(): void {
   cache.clear();
 }
 
+function mapBridgeOffering(
+  entries: readonly CliModelOption[],
+  selectedModel: string | undefined,
+): Omit<OfferedModels, "live"> {
+  const selected =
+    entries.find((entry) => entry.id === selectedModel) ??
+    entries.find((entry) => entry.isDefault) ??
+    entries[0];
+  const effortOptions = (selected?.effortOptions ?? []).filter((effort) =>
+    isAgentEffort(effort),
+  );
+  const defaultEffort = isAgentEffort(selected?.defaultEffort)
+    ? selected.defaultEffort
+    : null;
+  return {
+    models: entries.map((entry) => entry.id),
+    ...(effortOptions.length > 0 ? { effortOptions, defaultEffort } : {}),
+  };
+}
+
 export async function listOfferedModels(
   provider: ProviderId,
   state: AiState = readAiState(),
@@ -237,13 +267,14 @@ export async function listOfferedModels(
     };
   }
 
-  const credentials =
-    provider === "codex" ? undefined : apiCredentials(provider, state);
+  const isCli = provider === "codex" || provider === "agy";
+  const credentials = isCli ? undefined : apiCredentials(provider, state);
   const fingerprint = createHash("sha256")
     .update(
       JSON.stringify(
         credentials ?? {
-          ssh: getCodexSshHost(),
+          ssh: provider === "codex" ? getCodexSshHost() : undefined,
+          bridge: cliBridgeCacheKey(),
           model: configuredModel(state.selection),
         },
       ),
@@ -257,10 +288,58 @@ export async function listOfferedModels(
   }
   try {
     let models: string[] | null = null;
-    if (provider === "codex") {
-      const offering = {
-        ...(await codexModels(configuredModel(state.selection))),
-        live: true,
+    if (provider === "codex" || provider === "agy") {
+      const useBridge =
+        isCliBridgeConfigured() && (provider === "agy" || !getCodexSshHost());
+      if (useBridge) {
+        const bridge = getCliBridgeClient();
+        if (!bridge) throw new Error("CLI bridge is not configured cleanly");
+        const discovered = await bridge.models(
+          provider,
+          AbortSignal.timeout(10_000),
+        );
+        if (discovered.error || discovered.models.length === 0) {
+          throw new Error(
+            discovered.error || `${provider} returned no available models.`,
+          );
+        }
+        const offering: OfferedModels = {
+          ...mapBridgeOffering(
+            discovered.models,
+            configuredModel(state.selection),
+          ),
+          live: discovered.source === "live",
+        };
+        cache.set(cacheKey, { at: Date.now(), offering });
+        return offering;
+      }
+      if (provider === "codex") {
+        const offering = {
+          ...(await codexModels(configuredModel(state.selection))),
+          live: true,
+        };
+        cache.set(cacheKey, { at: Date.now(), offering });
+        return offering;
+      }
+      const executor = new LocalCliExecutor({
+        env: agyEnvironment(),
+        allowedProviders: ["agy"],
+      });
+      const discovered = await executor.models(
+        "agy",
+        AbortSignal.timeout(5_000),
+      );
+      if (discovered.error || discovered.models.length === 0) {
+        throw new Error(
+          discovered.error || "Antigravity returned no available models.",
+        );
+      }
+      const offering: OfferedModels = {
+        ...mapBridgeOffering(
+          discovered.models,
+          configuredModel(state.selection),
+        ),
+        live: discovered.source === "live",
       };
       cache.set(cacheKey, { at: Date.now(), offering });
       return offering;

@@ -31,7 +31,7 @@ const READINESS_LABEL: Record<Readiness, string> = {
   no_model: "select a model",
   not_installed: "CLI not installed",
   not_authenticated: "CLI needs login",
-  unreachable: "endpoint or SSH host not answering",
+  unreachable: "endpoint, bridge, or SSH host not answering",
   checking: "checking availability",
 };
 
@@ -114,7 +114,7 @@ export function ModelPicker() {
             : {
                 tone: "error",
                 label: "Provider unavailable",
-                message: `Saved, but ${data.provider} is not answering. It may need its CLI, key, or SSH host on the server.`,
+                message: `Saved, but ${data.provider} is not answering. Check its API key, host CLI bridge, or SSH host on the server.`,
               },
         );
       }

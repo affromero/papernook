@@ -82,7 +82,7 @@ export async function updateAgentConfig(
 
 export async function selectDetectedProvider(
   token: string,
-  provider: "codex" | "claude-code",
+  provider: "codex" | "claude-code" | "agy",
 ): Promise<{ selected: boolean; revision: number }> {
   const identity = new PapernookIdentityStore(dataRoot());
   const access = new AccessService({ store: identity.accessStore() });

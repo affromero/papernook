@@ -29,7 +29,7 @@ import {
   type ProviderId,
 } from "./types";
 
-type ApiProviderId = Exclude<ProviderId, "claude-code" | "codex">;
+type ApiProviderId = Exclude<ProviderId, "claude-code" | "codex" | "agy">;
 const DEFAULT_MODELS = { anthropic: "claude-opus-4-8", openai: "gpt-5.5" };
 
 export function apiCredentials(

@@ -572,6 +572,7 @@ describe("model configuration", () => {
       "haiku",
     ]);
     expect(cfg.modelSuggestions("codex")).toEqual([
+      "gpt-6.3-astra",
       "gpt-6.2-sol",
       "gpt-6.2-astra",
       "gpt-6.1-terra",
@@ -585,16 +586,17 @@ describe("model configuration", () => {
     ]);
     expect(cfg.modelSuggestions("anthropic")).toEqual([
       "claude-fable-5-2",
-      "claude-fable-5-1",
       "claude-opus-5-5",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
+      "claude-fable-5-1",
       "claude-fable-5",
       "claude-opus-4-8",
       "claude-sonnet-5",
       "claude-haiku-4-5",
     ]);
     expect(cfg.modelSuggestions("openai")).toEqual([
+      "gpt-6.3-astra",
       "gpt-6.2-sol",
       "gpt-6.2-astra",
       "gpt-6.1-terra",
