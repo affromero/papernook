@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getClaudeSshHost, getCodexSshHost } from "../invocation";
+import { isCliBridgeConfigured } from "../bridge/cli-bridge";
 import type { ProviderId } from "../types";
 
 const SYNC_TIMEOUT_MS = 8_000;
@@ -61,6 +62,7 @@ function syncRoot(): string | null {
 }
 
 export function credentialReloadAvailable(provider: ProviderId): boolean {
+  if (isCliBridgeConfigured()) return false;
   const root = syncRoot();
   if (!root) return false;
   if (provider === "claude-code") {

@@ -17,6 +17,12 @@ import {
 } from "./invocation";
 import { stageImagesOverSsh, imagePromptPreamble } from "./attachments";
 import {
+  isCliBridgeConfigured,
+  streamViaCliBridge,
+  toBridgeAttachments,
+  toBridgeEffort,
+} from "./bridge/cli-bridge";
+import {
   DEFAULT_TIMEOUT_MS,
   type AgentProvider,
   type AgentTurn,
@@ -140,6 +146,36 @@ async function* streamCodexRaw(
 ): AsyncGenerator<string> {
   turn.signal?.throwIfAborted();
   const sshHost = getCodexSshHost();
+  if (isCliBridgeConfigured() && !sshHost) {
+    const model = configuredModel(config);
+    const effort = toBridgeEffort(configuredEffort(config));
+    const attachments = toBridgeAttachments(turn.images);
+    yield* streamViaCliBridge(
+      {
+        provider: "codex",
+        ...(model ? { model } : {}),
+        ...(effort ? { effort } : {}),
+        systemPrompt: turn.system,
+        prompt: turn.prompt,
+        streaming: true,
+        useWebSearch: Boolean(turn.allowWeb),
+        ...(attachments ? { attachments } : {}),
+        timeoutMs: turn.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      },
+      {
+        signal: turn.signal,
+        maxOutputChars: turn.maxOutputChars,
+        observer,
+        formatError: (error) =>
+          error.code === "exit_failed"
+            ? new Error(codexFailureMessage(error.exitCode, error.message), {
+                cause: error,
+              })
+            : error,
+      },
+    );
+    return;
+  }
   const { args, prompt, cleanup } = await prepare(turn, config, sshHost);
   let stderr = "";
   let outputChars = 0;

@@ -43,8 +43,6 @@ else
   compose build app
 fi
 compose pull --ignore-buildable
-docker volume create agent-claude-home >/dev/null
-docker volume create agent-codex-home >/dev/null
 
 # Freeze every prepared image so a concurrent tag update cannot change the
 # code used for initialization, startup, or sidecar writes.

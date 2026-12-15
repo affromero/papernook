@@ -13,6 +13,12 @@ import {
 } from "./invocation";
 import { createClaudeInvocation, claudeCodeProvider } from "./claude-code";
 import { codexProvider } from "./codex";
+import { agyEnvironment, agyProvider } from "./bridge/agy";
+import {
+  cliBridgeCacheKey,
+  getCliBridgeClient,
+  isCliBridgeConfigured,
+} from "./bridge/cli-bridge";
 import { apiCredentials, provider as createApiProvider } from "./api";
 import { apiProviders } from "thesidedoor-core/ai/providers";
 import {
@@ -42,7 +48,9 @@ const PROVIDERS = Object.fromEntries(
       ? claudeCodeProvider
       : id === "codex"
         ? codexProvider
-        : createApiProvider(id),
+        : id === "agy"
+          ? agyProvider
+          : createApiProvider(id),
   ]),
 ) as Record<ProviderId, AgentProvider>;
 
@@ -81,12 +89,12 @@ export function getProvider(id?: ProviderId): AgentProvider {
  * Lightweight CLI probe locally or over SSH, with a short timeout.
  */
 async function cliResponds(
-  cli: "claude" | "codex",
+  cli: "claude" | "codex" | "agy",
   cliArgs: string[],
   sshHost?: string,
   env?: NodeJS.ProcessEnv,
 ): Promise<boolean> {
-  if (sshHost) {
+  if (sshHost && cli !== "agy") {
     try {
       await new ProcessRunner().execute(
         agentProcessRequest({
@@ -137,14 +145,16 @@ export async function isProviderAvailable(
  * remains authoritative through `configuredProviderId`.
  */
 export async function detectLocalCliProvider(): Promise<
-  "codex" | "claude-code" | null
+  "codex" | "claude-code" | "agy" | null
 > {
-  const [codex, claude] = await Promise.all([
+  const [codex, claude, agy] = await Promise.all([
     providerStatus("codex"),
     providerStatus("claude-code"),
+    providerStatus("agy"),
   ]);
   if (codex === "ready") return "codex";
   if (claude === "ready") return "claude-code";
+  if (agy === "ready") return "agy";
   return null;
 }
 
@@ -172,10 +182,25 @@ export async function providerStatus(
 ): Promise<ProviderReadiness> {
   const values =
     credentials ??
-    (id === "codex" || id === "claude-code" ? {} : apiCredentials(id, state));
+    (id === "codex" || id === "claude-code" || id === "agy"
+      ? {}
+      : apiCredentials(id, state));
   switch (id) {
     case "claude-code": {
       const ssh = getClaudeSshHost();
+      if (!ssh && isCliBridgeConfigured()) {
+        try {
+          const bridge = getCliBridgeClient();
+          if (!bridge) return "unreachable";
+          const status = await bridge.status(
+            "claude-code",
+            AbortSignal.timeout(10_000),
+          );
+          return status.readiness;
+        } catch {
+          return "unreachable";
+        }
+      }
       // The probe spawns the CLI too, so it needs the same isolated config
       // dir a turn gets — a probe sharing one would corrupt a concurrent
       // turn's config.
@@ -194,10 +219,45 @@ export async function providerStatus(
     }
     case "codex": {
       const ssh = getCodexSshHost();
+      if (!ssh && isCliBridgeConfigured()) {
+        try {
+          const bridge = getCliBridgeClient();
+          if (!bridge) return "unreachable";
+          const status = await bridge.status(
+            "codex",
+            AbortSignal.timeout(10_000),
+          );
+          return status.readiness;
+        } catch {
+          return "unreachable";
+        }
+      }
       if (!(await cliResponds("codex", ["--version"], ssh))) {
         return ssh ? "unreachable" : "not_installed";
       }
       return (await cliResponds("codex", ["login", "status"], ssh))
+        ? "ready"
+        : "not_authenticated";
+    }
+    case "agy": {
+      if (isCliBridgeConfigured()) {
+        try {
+          const bridge = getCliBridgeClient();
+          if (!bridge) return "unreachable";
+          const status = await bridge.status(
+            "agy",
+            AbortSignal.timeout(10_000),
+          );
+          return status.readiness;
+        } catch {
+          return "unreachable";
+        }
+      }
+      const env = agyEnvironment();
+      if (!(await cliResponds("agy", ["--version"], undefined, env))) {
+        return "not_installed";
+      }
+      return (await cliResponds("agy", ["login", "--status"], undefined, env))
         ? "ready"
         : "not_authenticated";
     }
@@ -207,7 +267,7 @@ export async function providerStatus(
 }
 
 async function apiProviderStatus(
-  id: Exclude<ProviderId, "claude-code" | "codex">,
+  id: Exclude<ProviderId, "claude-code" | "codex" | "agy">,
   credentials: CredentialValues,
   state: AiState,
 ): Promise<ProviderReadiness> {
@@ -242,7 +302,9 @@ export async function allProviderStatuses(
 ): Promise<Record<ProviderId, ProviderReadiness>> {
   const ids = providerIds();
   const credentials = ids.map((id) =>
-    id === "codex" || id === "claude-code" ? {} : apiCredentials(id, state),
+    id === "codex" || id === "claude-code" || id === "agy"
+      ? {}
+      : apiCredentials(id, state),
   );
   const fingerprint = createHash("sha256")
     .update(
@@ -250,6 +312,7 @@ export async function allProviderStatuses(
         credentials,
         codex: getCodexSshHost(),
         claude: getClaudeSshHost(),
+        bridge: cliBridgeCacheKey(),
       }),
     )
     .digest("hex");
