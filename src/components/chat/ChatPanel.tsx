@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
@@ -93,6 +94,16 @@ function clearActiveChat(topic: string, slug: string): void {
   }
 }
 
+function subscribePhone(onChange: () => void): () => void {
+  const query = window.matchMedia("(max-width: 640px)");
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function isPhoneViewport(): boolean {
+  return window.matchMedia("(max-width: 640px)").matches;
+}
+
 export function ChatPanel({
   topic,
   slug,
@@ -105,6 +116,11 @@ export function ChatPanel({
   hasReader = false,
 }: ChatPanelProps) {
   const connected = useConnection();
+  const compact = useSyncExternalStore(
+    subscribePhone,
+    isPhoneViewport,
+    () => false,
+  );
   const base = `/api/v1/papers/${topic}/${slug}`;
   const [chats, setChats] = useState<ChatHeader[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -666,11 +682,11 @@ export function ChatPanel({
             onPaste={onPaste}
             onKeyDown={onComposerKeyDown}
             placeholder={
-              visionAvailable
+              visionAvailable && !compact
                 ? "Ask about the paper… (paste screenshots here)"
                 : "Ask about the paper…"
             }
-            rows={2}
+            rows={compact ? 1 : 2}
           />
           <button
             type="button"

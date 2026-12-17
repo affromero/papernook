@@ -313,6 +313,11 @@ for (const width of [1440, 390, 320]) {
     await expect(
       nav.getByRole("link", { name: "Conversations", exact: true }),
     ).toHaveAttribute("aria-current", "page");
+    if (width <= 640) {
+      await page
+        .getByRole("button", { name: "Import a conversation", exact: true })
+        .click();
+    }
     await page
       .getByLabel("Public conversation share link")
       .fill("https://chatgpt.com/share/example");

@@ -211,4 +211,82 @@ test.describe("phone web and PWA experience", () => {
       }
     }
   });
+
+  test("conversations collapses import form and reader header details on phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await restoreMayaSession(page);
+
+    const created = await page.request.post("/api/v1/conversations", {
+      data: {
+        title: "Phone layout notes",
+        topic: "machine-learning",
+        tags: ["mobile"],
+        format: "json",
+        content: JSON.stringify({
+          messages: [
+            { role: "user", content: "Summarize attention in one line." },
+            {
+              role: "assistant",
+              content: "Each token weights every other token by similarity.",
+            },
+          ],
+        }),
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const { conversation } = (await created.json()) as {
+      conversation: { id: string };
+    };
+
+    try {
+      await page.goto("/conversations");
+      const importToggle = page.getByRole("button", {
+        name: "Import a conversation",
+      });
+      await expect(importToggle).toBeVisible();
+      await expect(
+        page.getByLabel("Public conversation share link"),
+      ).toBeHidden();
+      await expect(
+        page.getByRole("link", { name: /Phone layout notes/ }),
+      ).toBeVisible();
+
+      await importToggle.click();
+      await expect(
+        page.getByLabel("Public conversation share link"),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Hide import form" }).click();
+      await expect(
+        page.getByLabel("Public conversation share link"),
+      ).toBeHidden();
+
+      await page.goto(`/conversations/${conversation.id}`);
+      const detailsToggle = page.getByRole("button", {
+        name: "Show conversation details",
+      });
+      await expect(detailsToggle).toBeVisible();
+      await expect(page.getByText("Edit title, topic and tags")).toBeHidden();
+      const sourceBox = await page
+        .getByLabel("Scroll transcript")
+        .boundingBox();
+      expect(sourceBox).not.toBeNull();
+      expect(sourceBox!.y).toBeLessThan(260);
+
+      await detailsToggle.click();
+      await expect(page.getByText("Edit title, topic and tags")).toBeVisible();
+      const expandedBox = await page
+        .getByLabel("Scroll transcript")
+        .boundingBox();
+      expect(expandedBox).not.toBeNull();
+      expect(expandedBox!.y).toBeGreaterThan(sourceBox!.y + 100);
+      await page
+        .getByRole("button", { name: "Hide conversation details" })
+        .click();
+      await expect(page.getByText("Edit title, topic and tags")).toBeHidden();
+    } finally {
+      await page.request.delete(`/api/v1/conversations/${conversation.id}`);
+    }
+  });
 });

@@ -20,6 +20,7 @@
 }
 
 .summary {
+  flex-shrink: 0;
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.5;
@@ -48,9 +49,10 @@
   }
 
   .summary {
-    max-height: 4.5rem;
-    padding: 0.55rem 0.8rem;
-    font-size: 0.82rem;
+    max-height: 3.7rem;
+    padding: 0.45rem 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
     border-bottom: 1px solid var(--paper-line);
   }
 }

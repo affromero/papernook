@@ -111,7 +111,7 @@ export function LibraryGraph() {
               "text-wrap": "ellipsis",
               "text-max-width": "120",
               "text-valign": "bottom",
-              "text-margin-y": 4,
+              "text-margin-y": 5,
               width: 14,
               height: 14,
               "background-color": "#999",
@@ -158,8 +158,10 @@ export function LibraryGraph() {
           name: "fcose",
           animate: false,
           randomize: false,
-          nodeRepulsion: 6000,
-          idealEdgeLength: 60,
+          nodeDimensionsIncludeLabels: true,
+          nodeRepulsion: 12000,
+          idealEdgeLength: 90,
+          nodeSeparation: 80,
         } as cytoscape.LayoutOptions,
       });
       cy.on("tap", "node", (event) => {
