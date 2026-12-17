@@ -60,18 +60,21 @@ export function LibraryFiltersMobile({
               Inbox · {inboxCount}
             </Link>
           )}
-          {topics.map((topic) => (
-            <Link
-              key={topic}
-              href={`/?topic=${encodeURIComponent(topic)}`}
-              className={
-                activeTopic === topic ? styles.chipActive : styles.chip
-              }
-              aria-current={activeTopic === topic ? "page" : undefined}
-            >
-              {topic}
-            </Link>
-          ))}
+          {topics.map((topic, index) => {
+            const encodedTopic = encodeURIComponent(topic);
+            return (
+              <Link
+                key={`topic-${index}`}
+                href={`/?topic=${encodedTopic}`}
+                className={
+                  activeTopic === topic ? styles.chipActive : styles.chip
+                }
+                aria-current={activeTopic === topic ? "page" : undefined}
+              >
+                {topic}
+              </Link>
+            );
+          })}
         </nav>
 
         {hasSecondary && (
@@ -132,18 +135,21 @@ export function LibraryFiltersMobile({
                 )}
               </div>
               <div className={styles.tagCloud}>
-                {tags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={`/?tag=${encodeURIComponent(tag)}`}
-                    className={
-                      activeTag === tag ? styles.tagActive : styles.tag
-                    }
-                    onClick={() => setOpen(false)}
-                  >
-                    {tag}
-                  </Link>
-                ))}
+                {tags.map((tag, index) => {
+                  const encodedTag = encodeURIComponent(tag);
+                  return (
+                    <Link
+                      key={`tag-${index}`}
+                      href={`/?tag=${encodedTag}`}
+                      className={
+                        activeTag === tag ? styles.tagActive : styles.tag
+                      }
+                      onClick={() => setOpen(false)}
+                    >
+                      {tag}
+                    </Link>
+                  );
+                })}
               </div>
             </nav>
           )}
