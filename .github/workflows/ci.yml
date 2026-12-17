@@ -47,7 +47,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: docker build --tag papernook:ci .
-      - name: Smoke-test hardened runtime
+      - &runtime-smoke
+        name: Smoke-test hardened runtime
         run: |
           docker run --detach --name papernook-ci \
             --publish 127.0.0.1:3000:3000 \
@@ -55,7 +56,7 @@ jobs:
             --env OPENAI_API_KEY=test-only \
             --env SESSION_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
             papernook:ci
-          trap 'docker rm --force papernook-ci >/dev/null 2>&1 || true' EXIT
+          trap 'docker rm --force --volumes papernook-ci >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3000/api/v1/health >/dev/null; then
               break
@@ -95,7 +96,7 @@ jobs:
       # Only after the smoke test above: an image that fails it never
       # reaches the registry, so `pull` on the server can only ever land on
       # a container that booted, ran as uid 1000, and served /api/v1/health.
-      # The runner is amd64, the same architecture as the server.
+      # The short SHA and main tags remain AMD64.
       - name: Publish the verified image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -111,14 +112,98 @@ jobs:
           docker push "$IMAGE:$SHA"
           docker push "$IMAGE:main"
 
-      # An image per commit is what lets a deploy pin a sha and roll back to
-      # one, but main moves ~8 times a day: without this the version list
-      # grows without end. Ten covers every commit a rollback would
-      # realistically reach for.
-      - name: Prune old image versions
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5
+  arm64:
+    needs: container
+    if: github.repository == 'affromero/papernook' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/affromero/papernook
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          package-name: papernook
-          package-type: container
-          min-versions-to-keep: 10
+          persist-credentials: false
+      - name: Build committed sources
+        shell: bash
+        run: |
+          test "$(uname -m)" = aarch64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          # The receipt measures layers from a single platform manifest.
+          git archive "$GITHUB_SHA" | docker build --platform linux/arm64 --provenance=false --sbom=false \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" --tag papernook:ci -
+      - *runtime-smoke
+      - name: Verify native SQLite and runtime identity
+        shell: bash
+        run: |
+          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' papernook:ci)" = "linux/arm64 $GITHUB_SHA"
+          docker run --rm --pull never --network none --read-only --user 1000:1000 \
+            --tmpfs /data:size=16m,uid=1000,gid=1000,mode=0700 \
+            --entrypoint node papernook:ci -e '
+              const assert = require("node:assert/strict");
+              assert.equal(process.arch, "arm64");
+              assert.equal(process.getuid(), 1000);
+              const Database = require("better-sqlite3");
+              const file = "/data/check.sqlite";
+              const db = new Database(file);
+              db.exec("CREATE TABLE probe(n INTEGER); INSERT INTO probe VALUES (42)");
+              db.close();
+              const reopened = new Database(file, { readonly: true });
+              assert.equal(reopened.prepare("SELECT n FROM probe").get().n, 42);
+              assert.equal(reopened.pragma("integrity_check", { simple: true }), "ok");
+              reopened.close();
+            '
+      - name: Publish verified ARM64 image
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verify_package() {
+            gh api users/affromero/packages/container/papernook |
+              jq -e '.id == 14712841 and .name == "papernook" and
+                .visibility == "public" and .repository.id == 1305243366' >/dev/null
+          }
+          verify_package
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ref="$IMAGE:$GITHUB_SHA-arm64"
+          docker tag papernook:ci "$ref"
+          docker push "$ref" | tee "$RUNNER_TEMP/push.log"
+          digest=$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/push.log")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          verify_package
+          pinned="$IMAGE@$digest"
+          docker pull --platform linux/arm64 "$pinned"
+          test "$(docker image inspect -f '{{.Id}}' "$pinned")" = "$(docker image inspect -f '{{.Id}}' papernook:ci)"
+          expanded=$(docker image inspect -f '{{.Size}}' papernook:ci)
+          compressed=$(docker buildx imagetools inspect --raw "$pinned" |
+            jq -er '[.config.size, .layers[].size] | select(length>1 and all(.[]; .>0)) | add')
+          jq -n --arg revision "$GITHUB_SHA" --arg image "$pinned" \
+            --argjson expanded "$expanded" --argjson compressed "$compressed" \
+            '{revision:$revision,image:$image,platform:"linux/arm64",expanded:$expanded,compressed:$compressed}' > arm64.json
+      - name: Upload ARM64 receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: papernook-arm64-${{ github.sha }}-${{ github.run_attempt }}
+          path: arm64.json
+          if-no-files-found: error
+      - name: Keep ten rollback versions per architecture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint=users/affromero/packages/container/papernook/versions
+          gh api --paginate "$endpoint?per_page=100" |
+            jq -sr 'add | sort_by(.created_at, .id) | reverse |
+              ("^[0-9a-f]{7,40}$", "^[0-9a-f]{40}-arm64$") as $pattern |
+              map(select(.metadata.container.tags | length == 1 and
+                (.[0] | test($pattern)))) | .[10:][] |
+              [.id, .metadata.container.tags[0]] | @tsv' > "$RUNNER_TEMP/prune.tsv"
+          while read -r id tag; do
+            gh api "$endpoint/$id" | jq -e --arg tag "$tag" '.metadata.container.tags == [$tag]' >/dev/null
+            gh api --method DELETE "$endpoint/$id"
+          done < "$RUNNER_TEMP/prune.tsv"
