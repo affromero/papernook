@@ -73,7 +73,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 1rem;
 }
 
@@ -140,4 +140,29 @@
 
 .citedByLink:hover {
   opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+  .root {
+    padding: calc(0.85rem + var(--safe-top)) 0.9rem
+      calc(var(--phone-nav-height) + var(--safe-bottom) + 1.25rem);
+  }
+
+  .body {
+    margin-top: 0.9rem;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .topicSelect {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .cards {
+    gap: 0.75rem;
+  }
 }

@@ -138,3 +138,26 @@
     flex-basis: 100%;
   }
 }
+
+@media (max-width: 640px) {
+  .root {
+    height: 100dvh;
+    overflow: hidden;
+    padding: calc(0.5rem + var(--safe-top)) 0 var(--safe-bottom);
+    gap: 0.45rem;
+  }
+
+  .bar {
+    padding: 0 0.65rem;
+    gap: 0.4rem;
+  }
+
+  .sourceAction > button,
+  .original,
+  .addBtn,
+  .added {
+    min-height: 40px;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.84rem;
+  }
+}

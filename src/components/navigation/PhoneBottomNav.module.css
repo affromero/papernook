@@ -1,0 +1,69 @@
+.nav {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .nav {
+    position: fixed;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    padding: 0.25rem var(--safe-right) calc(0.25rem + var(--safe-bottom))
+      var(--safe-left);
+    min-height: calc(var(--phone-nav-height) + var(--safe-bottom));
+    background: color-mix(in srgb, var(--background) 94%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+
+  .item,
+  .active {
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.25rem 0.15rem;
+    border-radius: 8px;
+    color: color-mix(in srgb, var(--foreground) 64%, transparent);
+    text-decoration: none;
+    transition: color 120ms ease;
+  }
+
+  .item span,
+  .active span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.64rem;
+    font-weight: 560;
+    letter-spacing: 0.005em;
+    line-height: 1.1;
+  }
+
+  .active {
+    color: #3f4fb0;
+  }
+
+  .active span {
+    font-weight: 700;
+  }
+
+  .item:focus-visible,
+  .active:focus-visible {
+    outline: 2px solid #6578df;
+    outline-offset: -2px;
+  }
+
+  :global(html[data-theme="dark"]) .active {
+    color: #93a3f8;
+  }
+}

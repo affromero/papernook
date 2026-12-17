@@ -537,3 +537,36 @@
   --settings-accent: #d7a65a;
   --settings-accent-contrast: #17130d;
 }
+
+@media (max-width: 640px) {
+  .root {
+    padding: 1.25rem 0.9rem
+      calc(var(--phone-nav-height) + var(--safe-bottom) + 2.25rem);
+  }
+
+  .sectionNav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 -0.9rem;
+    padding: 0.45rem 0.9rem;
+    background: color-mix(in srgb, var(--background) 95%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--settings-line);
+    scrollbar-width: none;
+  }
+
+  .sectionNav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .section {
+    scroll-margin-top: 3.75rem;
+    padding: 1.75rem 0 1.25rem;
+  }
+
+  .sectionHeader {
+    margin: 0 0 1.25rem;
+  }
+}

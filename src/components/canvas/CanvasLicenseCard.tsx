@@ -111,7 +111,7 @@ export function CanvasLicenseCard() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            About tldraw licenses <span aria-hidden="true">↗</span>
+            About tldraw licenses <span aria-hidden="true">{"↗\uFE0E"}</span>
           </a>
         )}
       </div>
@@ -155,7 +155,7 @@ export function CanvasLicenseCard() {
         target="_blank"
         rel="noopener noreferrer"
       >
-        Get a tldraw key <span aria-hidden="true">↗</span>
+        Get a tldraw key <span aria-hidden="true">{"↗\uFE0E"}</span>
       </a>
       {state.configured && state.requiredForThisOrigin && state.licenseKey && (
         <div className={styles.testRow}>

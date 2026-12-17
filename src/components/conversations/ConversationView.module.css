@@ -61,6 +61,14 @@
   border-radius: 12px;
   margin-bottom: 24px;
 }
+
+.importWrap {
+  display: contents;
+}
+
+.phoneImportToggle {
+  display: none;
+}
 .form h2 {
   font-size: 1.15rem;
 }
@@ -277,5 +285,67 @@
   }
   .root {
     padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .root {
+    padding: 14px 14px calc(var(--phone-nav-height) + var(--safe-bottom) + 20px);
+  }
+
+  .root > .nav {
+    display: none;
+  }
+
+  .root > h1 {
+    font-size: 1.55rem;
+  }
+
+  .root > p {
+    margin-bottom: 14px;
+    font-size: 0.9rem;
+  }
+
+  .importWrap {
+    display: block;
+    margin-bottom: 14px;
+  }
+
+  .phoneImportToggle {
+    width: 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid #3f4fb0;
+    border-radius: 10px;
+    background: rgba(63, 79, 176, 0.1);
+    color: inherit;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .phoneImportToggle:focus-visible {
+    outline: 2px solid #6578df;
+    outline-offset: 2px;
+  }
+
+  .importWrap[data-phone-open="false"] > .form {
+    display: none;
+  }
+
+  .importWrap[data-phone-open="true"] > .form {
+    margin-top: 10px;
+    margin-bottom: 0;
+  }
+
+  .filters {
+    gap: 10px;
+    padding-bottom: 16px;
+    margin-bottom: 12px;
   }
 }

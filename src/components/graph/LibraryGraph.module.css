@@ -85,3 +85,28 @@
   cursor: pointer;
   user-select: none;
 }
+
+@media (max-width: 640px) {
+  .canvas {
+    min-height: 0;
+    border-radius: 10px;
+  }
+
+  .legend {
+    top: 0.5rem;
+    right: 0.5rem;
+    left: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 0.65rem;
+    border-radius: 10px;
+    font-size: 0.72rem;
+  }
+
+  .filter {
+    bottom: 0.5rem;
+    right: 0.5rem;
+    min-height: 36px;
+    font-size: 0.74rem;
+  }
+}

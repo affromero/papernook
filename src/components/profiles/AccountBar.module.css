@@ -122,3 +122,15 @@
   outline: 2px solid var(--color-primary, #b88a52);
   outline-offset: -2px;
 }
+
+@media (max-width: 640px) {
+  .root {
+    padding: calc(0.45rem + var(--safe-top)) 0.9rem 0.35rem;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+
+  .menu {
+    right: 0.75rem;
+  }
+}

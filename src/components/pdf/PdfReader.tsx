@@ -8,6 +8,7 @@ import {
   MousePointer2,
   PenLine,
   Save,
+  SlidersHorizontal,
   Type as TypeIcon,
   X,
 } from "lucide-react";
@@ -126,6 +127,7 @@ export function PdfReader({
   const bibliographyPutRef = useRef<PDFDocumentProxy | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [phoneToolsOpen, setPhoneToolsOpen] = useState(false);
   const [commentDraftActive, setCommentDraftActive] = useState(false);
   const [commentEnabled, setCommentEnabled] = useState(false);
   const editGate = useRef<PdfEditGate>({
@@ -233,7 +235,7 @@ export function PdfReader({
     setDocumentGeneration,
   });
 
-  usePinchZoom(stageRef, pdfViewerRef, pencilMode, commentEnabled);
+  usePinchZoom(stageRef, pdfViewerRef, pencilMode && !commentEnabled);
 
   // Read-only readers have no edit mode, yet their text layer is just as
   // selectable; only the ink/highlight tools of an editable reader hide it.
@@ -274,6 +276,7 @@ export function PdfReader({
 
   function chooseEditMode(nextMode: EditMode): void {
     setCommentEnabled(false);
+    if (nextMode !== "select") setPhoneToolsOpen(true);
     const viewer = pdfViewerRef.current;
     const editorTypes = editorTypesRef.current;
     if (!viewer || !editorTypes) return;
@@ -373,6 +376,7 @@ export function PdfReader({
     }
     if (!editable || event.pointerType !== "pen") return;
     setPencilMode(true);
+    setPhoneToolsOpen(true);
     if (editMode === "draw") {
       setSaveStatus("Pencil detected; touch reserved for pinch zoom");
       return;
@@ -556,6 +560,9 @@ export function PdfReader({
     return () => window.removeEventListener("keydown", exitOnEscape);
   }, [fullscreen]);
 
+  const phoneToolsExpanded =
+    phoneToolsOpen || commentEnabled || (editable && editMode !== "select");
+
   return (
     <div
       className={`${styles.root} ${saving ? styles.saving : ""} ${
@@ -563,35 +570,53 @@ export function PdfReader({
       }`}
       aria-label={title}
       data-document-appearance={appearance}
+      data-phone-tools-open={phoneToolsExpanded ? "true" : "false"}
     >
       <div className={styles.toolbar}>
         <div className={styles.toolbarGroup}>
           <PdfSearch eventBus={viewerBus} shortcut={searchShortcut} />
+          <div className={styles.pageNav}>
+            <button
+              type="button"
+              onClick={() => {
+                noteUserMove();
+                pdfViewerRef.current?.previousPage();
+              }}
+              disabled={pageNumber <= 1}
+              aria-label="Previous page"
+            >
+              ←
+            </button>
+            <span className={styles.pageStatus}>
+              Page {pageNumber}
+              {pageCount > 0 ? ` of ${pageCount}` : ""}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                noteUserMove();
+                pdfViewerRef.current?.nextPage();
+              }}
+              disabled={pageCount === 0 || pageNumber >= pageCount}
+              aria-label="Next page"
+            >
+              →
+            </button>
+          </div>
           <button
             type="button"
-            onClick={() => {
-              noteUserMove();
-              pdfViewerRef.current?.previousPage();
-            }}
-            disabled={pageNumber <= 1}
-            aria-label="Previous page"
+            className={`${styles.phoneToolsToggle} ${phoneToolsExpanded ? styles.activeTool : ""}`}
+            data-dirty={dirty ? "true" : undefined}
+            aria-expanded={phoneToolsExpanded}
+            aria-label={
+              phoneToolsExpanded ? "Hide reader tools" : "Show reader tools"
+            }
+            title={
+              phoneToolsExpanded ? "Hide reader tools" : "Show reader tools"
+            }
+            onClick={() => setPhoneToolsOpen((current) => !current)}
           >
-            ←
-          </button>
-          <span className={styles.pageStatus}>
-            Page {pageNumber}
-            {pageCount > 0 ? ` of ${pageCount}` : ""}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              noteUserMove();
-              pdfViewerRef.current?.nextPage();
-            }}
-            disabled={pageCount === 0 || pageNumber >= pageCount}
-            aria-label="Next page"
-          >
-            →
+            <SlidersHorizontal aria-hidden="true" />
           </button>
         </div>
         {editable || showReadonlyTools ? (
@@ -638,7 +663,10 @@ export function PdfReader({
                 etag={etagRef}
                 autosave={autosaveRef}
                 enabled={commentEnabled}
-                setEnabled={setCommentEnabled}
+                setEnabled={(next) => {
+                  setCommentEnabled(next);
+                  if (next) setPhoneToolsOpen(true);
+                }}
                 disabled={
                   !editorReady || saving || remoteUpdate || commentDraftActive
                 }
@@ -735,7 +763,7 @@ export function PdfReader({
             aria-label="Open PDF in a new tab"
             title="Open PDF in a new tab"
           >
-            ↗
+            {"↗\uFE0E"}
           </a>
           <DocumentAppearanceSelect value={appearance} />
           {onClose && (

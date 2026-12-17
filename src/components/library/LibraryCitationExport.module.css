@@ -48,3 +48,23 @@
 .links a:hover {
   background: rgba(127, 127, 127, 0.12);
 }
+
+@media (max-width: 640px) {
+  .root {
+    width: 100%;
+    margin: 0;
+  }
+
+  .root summary {
+    min-height: 44px;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .links {
+    position: static;
+    width: 100%;
+    margin-top: 0.45rem;
+    box-shadow: none;
+  }
+}

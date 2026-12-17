@@ -23,6 +23,10 @@
   display: none;
 }
 
+.tabIcon {
+  display: none;
+}
+
 .main {
   grid-column: 1;
   grid-row: 2;
@@ -227,5 +231,127 @@
   .root[data-has-actions="true"] .main,
   .root[data-has-actions="true"] .chat {
     grid-row: 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .root {
+    min-height: 0;
+    row-gap: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .root[data-has-actions="true"] {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .root[data-has-actions="true"] .toolbar {
+    grid-column: 1;
+    grid-row: 1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.3rem 0.65rem;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--foreground) 12%, transparent);
+    background: var(--background);
+  }
+
+  .root[data-has-actions="true"] .toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .root[data-has-actions="true"] .collapsedActions {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .collapsedActions > button {
+    min-height: 36px;
+    padding: 0 0.7rem;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+
+  :global(html[data-theme="dark"]) .collapsedActions > button {
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--foreground) 8%, var(--background));
+    border-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+  }
+
+  .main,
+  .chat {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .root[data-has-actions="true"] .main,
+  .root[data-has-actions="true"] .chat {
+    grid-row: 2;
+  }
+
+  .mobileTabs {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: stretch;
+    width: 100%;
+    padding: 0.25rem calc(0.5rem + var(--safe-right))
+      calc(0.25rem + var(--safe-bottom)) calc(0.5rem + var(--safe-left));
+    gap: 0.35rem;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--background) 96%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .root[data-has-actions="true"] .mobileTabs {
+    grid-row: 3;
+  }
+
+  .mobileTabs button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 0.25rem 0.5rem;
+    border-radius: 10px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.16rem;
+    font-size: 0.68rem;
+    font-weight: 650;
+    color: color-mix(in srgb, var(--foreground) 60%, transparent);
+  }
+
+  .tabIcon {
+    display: block;
+  }
+
+  .mobileTabs button[aria-selected="true"] {
+    color: #315f4c;
+    background: color-mix(in srgb, #315f4c 10%, transparent);
+    box-shadow: none;
+  }
+
+  :global(html[data-theme="dark"]) .mobileTabs button[aria-selected="true"] {
+    color: #8cc4a9;
+    background: color-mix(in srgb, #78ae95 16%, transparent);
+  }
+
+  .root[data-keyboard-open="true"] .mobileTabs,
+  .root[data-keyboard-open="true"] .toolbar {
+    display: none;
+  }
+
+  .root[data-keyboard-open="true"] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .root[data-keyboard-open="true"] .main,
+  .root[data-keyboard-open="true"] .chat {
+    grid-row: 1;
   }
 }

@@ -237,3 +237,34 @@
     padding: 1rem;
   }
 }
+
+@media (max-width: 640px) {
+  .root {
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem
+      calc(var(--phone-nav-height) + var(--safe-bottom) + 1.25rem);
+  }
+
+  .sidebar,
+  .desktopExport {
+    display: none;
+  }
+
+  .searchRow {
+    margin-bottom: 0.75rem;
+  }
+
+  .search {
+    min-height: 44px;
+    padding: 0.6rem 0.85rem;
+    font-size: 16px;
+  }
+
+  .grid {
+    gap: 0.75rem;
+  }
+
+  .cardLink {
+    padding: 0.85rem 0.9rem;
+  }
+}

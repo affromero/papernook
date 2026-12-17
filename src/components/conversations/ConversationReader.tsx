@@ -1,23 +1,27 @@
 "use client";
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Markdown } from "@/components/chat/Markdown";
 import { ReadingWorkspace } from "@/components/chat/ReadingWorkspace";
 import { LibraryNavigation } from "./LibraryNavigation";
 import {
+  ArrowLeft,
   BookOpen,
   Bot,
   ChevronDown,
   Download,
   ExternalLink,
   User,
+  X,
 } from "lucide-react";
 import { DownloadButton } from "@/components/offline/DownloadButton";
 import { useConnection } from "@/components/offline/useConnection";
@@ -345,9 +349,24 @@ export function ConversationReader({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [phoneDetailsOpen, setPhoneDetailsOpen] = useState(false);
+  const headerBodyId = useId();
+  const detailsToggleRef = useRef<HTMLButtonElement>(null);
   const progressRef = useRef<HTMLProgressElement>(null);
   const followChatRef = useRef(true);
   const sourceRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!phoneDetailsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPhoneDetailsOpen(false);
+        detailsToggleRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [phoneDetailsOpen]);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const base = `/api/v1/conversations/${conversation.id}`;
   async function refreshContent(): Promise<void> {
@@ -536,105 +555,150 @@ export function ConversationReader({
           />
         }
         header={
-          <header className={readerStyles.header}>
-            <div className={readerStyles.desktopAccount}>{accountBar}</div>
-            <LibraryNavigation />
-            <div className={readerStyles.headingRow}>
-              <div>
-                <h1>{conversation.title}</h1>
-                <p className={readerStyles.caption}>
-                  Saved{" "}
-                  {new Date(conversation.importedAt).toISOString().slice(0, 10)}{" "}
-                  · {conversationProvider(conversation)} ·{" "}
-                  {conversation.messages.length} messages · Private
-                </p>
-              </div>
-              <div className={readerStyles.actions}>
-                <details className={readerStyles.exportMenu}>
-                  <summary>
-                    <Download size={16} aria-hidden="true" /> Export
-                  </summary>
-                  <div>
-                    <a
-                      href={`${base}/export?format=html`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      HTML / Save as PDF
-                    </a>
-                    <a href={`${base}/export?format=markdown`}>Markdown</a>
-                    <a href={`${base}/export?format=json`}>JSON</a>
-                  </div>
-                </details>
-                {conversation.sourceUrl && (
-                  <a
-                    href={conversation.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    <ExternalLink size={16} aria-hidden="true" /> Original share
-                  </a>
+          <header
+            className={readerStyles.header}
+            data-phone-open={phoneDetailsOpen ? "true" : undefined}
+          >
+            <div className={readerStyles.phoneBar}>
+              <Link
+                href="/conversations"
+                className={readerStyles.phoneBack}
+                aria-label="Back to conversations"
+              >
+                <ArrowLeft size={19} aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                className={readerStyles.phoneTitleBtn}
+                onClick={() => setPhoneDetailsOpen((current) => !current)}
+                aria-expanded={phoneDetailsOpen}
+                aria-controls={headerBodyId}
+              >
+                <span>{conversation.title}</span>
+              </button>
+              <button
+                ref={detailsToggleRef}
+                type="button"
+                className={readerStyles.phoneDetailsBtn}
+                onClick={() => setPhoneDetailsOpen((current) => !current)}
+                aria-expanded={phoneDetailsOpen}
+                aria-controls={headerBodyId}
+                aria-label={
+                  phoneDetailsOpen
+                    ? "Hide conversation details"
+                    : "Show conversation details"
+                }
+              >
+                {phoneDetailsOpen ? (
+                  <X size={18} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={18} aria-hidden="true" />
                 )}
-                {refreshableShare(conversation) && (
+              </button>
+            </div>
+            <div id={headerBodyId} className={readerStyles.headerBody}>
+              <div className={readerStyles.desktopAccount}>{accountBar}</div>
+              <LibraryNavigation />
+              <div className={readerStyles.headingRow}>
+                <div>
+                  <h1>{conversation.title}</h1>
+                  <p className={readerStyles.caption}>
+                    Saved{" "}
+                    {new Date(conversation.importedAt)
+                      .toISOString()
+                      .slice(0, 10)}{" "}
+                    · {conversationProvider(conversation)} ·{" "}
+                    {conversation.messages.length} messages · Private
+                  </p>
+                </div>
+                <div className={readerStyles.actions}>
+                  <details className={readerStyles.exportMenu}>
+                    <summary>
+                      <Download size={16} aria-hidden="true" /> Export
+                    </summary>
+                    <div>
+                      <a
+                        href={`${base}/export?format=html`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        HTML / Save as PDF
+                      </a>
+                      <a href={`${base}/export?format=markdown`}>Markdown</a>
+                      <a href={`${base}/export?format=json`}>JSON</a>
+                    </div>
+                  </details>
+                  {conversation.sourceUrl && (
+                    <a
+                      href={conversation.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <ExternalLink size={16} aria-hidden="true" /> Original
+                      share
+                    </a>
+                  )}
+                  {refreshableShare(conversation) && (
+                    <button
+                      type="button"
+                      onClick={() => void refreshContent()}
+                      disabled={busy || refreshing || !connected}
+                    >
+                      {refreshing
+                        ? "Refreshing shared content…"
+                        : "Refresh shared content"}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {refreshing && (
+                <p role="status">
+                  Fetching images and source references from the original share…
+                </p>
+              )}
+              <details className={readerStyles.metadata}>
+                <summary>Edit title, topic and tags</summary>
+                <form
+                  className={styles.form}
+                  onSubmit={(event) => void metadata(event)}
+                >
+                  <label>
+                    Title
+                    <input
+                      name="title"
+                      defaultValue={conversation.title}
+                      required
+                      maxLength={200}
+                    />
+                  </label>
+                  <label>
+                    Topic
+                    <input
+                      name="topic"
+                      defaultValue={conversation.topic}
+                      required
+                      maxLength={80}
+                    />
+                  </label>
+                  <label>
+                    Tags
+                    <input
+                      name="tags"
+                      defaultValue={conversation.tags.join(", ")}
+                    />
+                  </label>
+                  <button>Save details</button>
                   <button
                     type="button"
-                    onClick={() => void refreshContent()}
-                    disabled={busy || refreshing || !connected}
+                    className={readerStyles.deleteButton}
+                    disabled={busy}
+                    onClick={() => void remove()}
                   >
-                    {refreshing
-                      ? "Refreshing shared content…"
-                      : "Refresh shared content"}
+                    Delete conversation
                   </button>
-                )}
-              </div>
+                </form>
+              </details>
             </div>
-            {refreshing && (
-              <p role="status">
-                Fetching images and source references from the original share…
-              </p>
-            )}
-            <details className={readerStyles.metadata}>
-              <summary>Edit title, topic and tags</summary>
-              <form
-                className={styles.form}
-                onSubmit={(event) => void metadata(event)}
-              >
-                <label>
-                  Title
-                  <input
-                    name="title"
-                    defaultValue={conversation.title}
-                    required
-                    maxLength={200}
-                  />
-                </label>
-                <label>
-                  Topic
-                  <input
-                    name="topic"
-                    defaultValue={conversation.topic}
-                    required
-                    maxLength={80}
-                  />
-                </label>
-                <label>
-                  Tags
-                  <input
-                    name="tags"
-                    defaultValue={conversation.tags.join(", ")}
-                  />
-                </label>
-                <button>Save details</button>
-                <button
-                  type="button"
-                  className={readerStyles.deleteButton}
-                  disabled={busy}
-                  onClick={() => void remove()}
-                >
-                  Delete conversation
-                </button>
-              </form>
-            </details>
           </header>
         }
         main={

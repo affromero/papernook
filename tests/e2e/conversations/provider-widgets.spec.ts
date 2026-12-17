@@ -154,6 +154,11 @@ for (const width of [1440, 390]) {
       await expect(
         page.getByText("Conversation · gemini", { exact: true }),
       ).toBeVisible();
+      if (width <= 640) {
+        await page
+          .getByRole("button", { name: "Show conversation details" })
+          .click();
+      }
       await expect(
         page.getByRole("button", {
           name: "Refresh shared content",

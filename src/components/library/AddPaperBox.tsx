@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import styles from "./AddPaperBox.module.css";
 import { submitCapture } from "@/lib/capture/browser/submit";
 
@@ -14,9 +14,24 @@ interface AddPaperBoxProps {
   captureToken: string;
 }
 
+function subscribePhone(onChange: () => void): () => void {
+  const query = window.matchMedia("(max-width: 640px)");
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function isPhoneViewport(): boolean {
+  return window.matchMedia("(max-width: 640px)").matches;
+}
+
 export function AddPaperBox({ captureToken }: AddPaperBoxProps) {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  const compact = useSyncExternalStore(
+    subscribePhone,
+    isPhoneViewport,
+    () => false,
+  );
 
   function submit(): void {
     const trimmed = url.trim();
@@ -33,7 +48,11 @@ export function AddPaperBox({ captureToken }: AddPaperBoxProps) {
         inputMode="url"
         value={url}
         onChange={(e) => setUrl(e.target.value)}
-        placeholder="Paste a paper link (arxiv, PDF, publisher page)…"
+        placeholder={
+          compact
+            ? "Paste paper URL (arXiv, PDF)…"
+            : "Paste a paper link (arxiv, PDF, publisher page)…"
+        }
         aria-label="Paper URL to add"
         disabled={busy}
         onKeyDown={(e) => {

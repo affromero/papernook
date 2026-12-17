@@ -207,7 +207,7 @@ export function DiscoverClient({ captureToken, topics }: DiscoverClientProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Source ↗
+                  Source {"↗\uFE0E"}
                 </a>
                 <button
                   type="button"

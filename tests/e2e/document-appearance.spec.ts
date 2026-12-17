@@ -83,6 +83,19 @@ test("PDF colors stay unchanged while document appearance changes", async ({
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(pdfPage).toHaveCSS("filter", "none");
   await page.setViewportSize({ width: 320, height: 844 });
+  const toolsToggle = page.getByRole("button", { name: "Show reader tools" });
+  for (const control of [
+    toolsToggle,
+    ...["Previous page", "Next page"].map((name) =>
+      page.getByRole("button", { name, exact: true }),
+    ),
+  ]) {
+    const bounds = await control.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+  }
+  await toolsToggle.click();
   for (const control of [
     appearance,
     ...[

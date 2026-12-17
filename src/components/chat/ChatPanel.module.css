@@ -127,10 +127,31 @@
   opacity: 1;
 }
 
-/* No hover on touch: keep the control reachable, just subtle. */
+/* No hover on touch: keep controls reachable with comfortable touch targets. */
 @media (hover: none) {
+  .messages {
+    gap: 1rem;
+    padding-top: 1rem;
+  }
+
   .deleteBtn {
-    opacity: 0.45;
+    top: -0.65rem;
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+    opacity: 0.72;
+  }
+
+  .userMsg .deleteBtn {
+    left: -0.55rem;
+  }
+
+  .assistantMsg .deleteBtn {
+    right: -0.55rem;
+  }
+
+  .assistantMsg .noteBtn {
+    right: 1.85rem;
   }
 }
 
@@ -395,6 +416,45 @@
 
   .historyDialogInner {
     padding: 0.8rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .root {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .header {
+    padding: 0.45rem 0.65rem;
+    gap: 0.35rem;
+  }
+
+  .chatSelect {
+    font-size: 16px;
+  }
+
+  .messages {
+    padding: 0.7rem 0.75rem;
+    overscroll-behavior: contain;
+  }
+
+  .userMsg,
+  .assistantMsg {
+    max-width: 92%;
+  }
+
+  .inputRow {
+    padding: 0.5rem 0.65rem;
+    gap: 0.45rem;
+    align-items: flex-end;
+  }
+
+  .input {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 0.55rem 0.7rem;
   }
 }
 

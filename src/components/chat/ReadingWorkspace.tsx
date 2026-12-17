@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { BookOpen, MessageSquare } from "lucide-react";
 import { CHAT_PROMPT_EVENT } from "@/lib/chat/paper-ref-events";
 import styles from "./ReadingWorkspace.module.css";
 
@@ -104,12 +105,46 @@ export function ReadingWorkspace({
   );
   const [compactTab, setCompactTab] = useState<"reading" | "chat">("reading");
   const [resizing, setResizing] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const chatWidth = useSyncExternalStore(
     subscribeWidth,
     storedChatWidth,
     () => null,
   );
   const baseId = useId();
+
+  // Keep the 100dvh app shell aligned with the live visual viewport on iOS
+  // Safari when the virtual keyboard opens so the Chat composer stays visible.
+  useEffect(() => {
+    const visual = window.visualViewport;
+    if (!visual) return;
+    const phoneQuery = window.matchMedia("(max-width: 640px)");
+    const syncViewport = () => {
+      if (!phoneQuery.matches) {
+        document.documentElement.style.removeProperty("--visual-vh");
+        setKeyboardOpen(false);
+        return;
+      }
+      const shrunk = window.innerHeight - visual.height > 120;
+      setKeyboardOpen(shrunk);
+      if (shrunk) {
+        document.documentElement.style.setProperty(
+          "--visual-vh",
+          `${Math.round(visual.height)}px`,
+        );
+      } else {
+        document.documentElement.style.removeProperty("--visual-vh");
+      }
+    };
+    syncViewport();
+    visual.addEventListener("resize", syncViewport);
+    phoneQuery.addEventListener("change", syncViewport);
+    return () => {
+      visual.removeEventListener("resize", syncViewport);
+      phoneQuery.removeEventListener("change", syncViewport);
+      document.documentElement.style.removeProperty("--visual-vh");
+    };
+  }, []);
 
   // A prompt handed to the chat must land somewhere the reader can see it:
   // surface the chat tab on compact layouts and leave focus-reading mode.
@@ -204,6 +239,7 @@ export function ReadingWorkspace({
         data-chat-visible={chatVisible}
         data-compact-tab={compactTab}
         data-has-actions={Boolean(actions)}
+        data-keyboard-open={keyboardOpen ? "true" : undefined}
         style={
           chatWidth
             ? ({ "--chat-width": `${chatWidth}px` } as React.CSSProperties)
@@ -225,7 +261,8 @@ export function ReadingWorkspace({
             tabIndex={compactTab === "reading" ? 0 : -1}
             onClick={() => setCompactTab("reading")}
           >
-            Reading
+            <BookOpen className={styles.tabIcon} size={18} aria-hidden="true" />
+            <span>Reading</span>
           </button>
           <button
             id={chatTabId}
@@ -236,7 +273,12 @@ export function ReadingWorkspace({
             tabIndex={compactTab === "chat" ? 0 : -1}
             onClick={() => setCompactTab("chat")}
           >
-            Chat
+            <MessageSquare
+              className={styles.tabIcon}
+              size={18}
+              aria-hidden="true"
+            />
+            <span>Chat</span>
           </button>
         </div>
         <section

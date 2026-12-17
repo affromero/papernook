@@ -6,6 +6,7 @@
 
 .input {
   flex: 1;
+  min-width: 0;
   padding: 0.7rem 1rem;
   font-size: 1rem;
   border-radius: 10px;
@@ -32,5 +33,25 @@
 @media (max-width: 700px) {
   .root {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .root {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.45rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .input {
+    min-height: 44px;
+    padding: 0.55rem 0.8rem;
+    font-size: 16px;
+  }
+
+  .button {
+    padding: 0 0.85rem;
+    font-size: 0.88rem;
   }
 }

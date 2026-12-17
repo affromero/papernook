@@ -27,3 +27,12 @@
     display: none;
   }
 }
+
+@media (max-width: 640px) {
+  .control select {
+    width: auto;
+    max-width: 10.5rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 16px;
+  }
+}

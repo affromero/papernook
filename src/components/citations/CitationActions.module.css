@@ -83,3 +83,17 @@
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
   font-size: 0.72rem;
 }
+
+@media (max-width: 640px) {
+  .panel {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 1.7rem);
+  }
+
+  .status {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 1.7rem);
+  }
+}

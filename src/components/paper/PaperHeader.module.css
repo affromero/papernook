@@ -5,6 +5,14 @@
   border-bottom: 1px solid var(--paper-line);
 }
 
+.phoneBar {
+  display: none;
+}
+
+.headerBody {
+  display: contents;
+}
+
 .utilityRow {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
@@ -237,5 +245,131 @@
   .meta {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .header {
+    position: relative;
+    z-index: 30;
+    gap: 0;
+    padding-bottom: 0;
+    background: var(--background);
+  }
+
+  .phoneBar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 48px;
+    padding: 0.15rem 0.35rem;
+  }
+
+  .phoneBack,
+  .phoneDetailsBtn {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .phoneBack:hover,
+  .phoneDetailsBtn:hover {
+    background: var(--paper-surface);
+  }
+
+  .phoneBrand {
+    padding: 0 0.45rem;
+    color: var(--paper-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .phoneTitleBtn {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.98rem;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+
+  .phoneTitleBtn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .phoneBack:focus-visible,
+  .phoneTitleBtn:focus-visible,
+  .phoneDetailsBtn:focus-visible {
+    outline: 2px solid var(--paper-accent);
+    outline-offset: -2px;
+  }
+
+  .headerBody {
+    display: none;
+  }
+
+  .header[data-phone-open="true"] .headerBody {
+    display: grid;
+    gap: 0.7rem;
+    padding: 0.7rem 0.85rem 0.85rem;
+    border-top: 1px solid var(--paper-line);
+    background: var(--background);
+    overflow: visible;
+  }
+
+  .header[data-phone-open="true"] .identity {
+    order: 1;
+  }
+
+  .header[data-phone-open="true"] .utilityRow {
+    order: 2;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+
+  .header[data-phone-open="true"] .back {
+    display: none;
+  }
+
+  .header[data-phone-open="true"] .viewToggle {
+    grid-row: 1;
+    width: 100%;
+  }
+
+  .header[data-phone-open="true"] .viewToggle a,
+  .header[data-phone-open="true"] .viewToggle button {
+    min-width: 0;
+    min-height: 40px;
+  }
+
+  .header[data-phone-open="true"] .actions {
+    grid-row: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .title {
+    font-size: 1.25rem;
+    line-height: 1.2;
   }
 }

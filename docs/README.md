@@ -109,6 +109,16 @@ Open the paper in Safari. Papernook detects Apple Pencil input, enables Draw,
 autosaves annotations, and keeps Chat available in its own tablet tab. WebDAV
 is optional compatibility for external PDF apps.
 
+## On phone
+
+On phone screens, Papernook switches to a mobile app shell with bottom
+navigation, horizontal topic chips, collapsible tag filters, a compact paper
+header, an expandable reader tools drawer, and a bottom Reading/Chat switcher:
+
+| Library                                                                    | Paper reader                                                                  |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![Papernook library on a phone viewport](images/product/library-phone.png) | ![Papernook paper reader on a phone viewport](images/product/paper-phone.png) |
+
 ## Guides
 
 | Goal                                                        | Guide                                                          |
@@ -145,7 +155,7 @@ is optional compatibility for external PDF apps.
 The images in this guide are browser snapshots of seeded, synthetic data—never
 a real library. The Playwright journey verifies the access gate, profile
 creation, local CLI detection, reading focus mode, sharing, graph, setup cards,
-and tablet layouts.
+tablet layouts, and phone layouts.
 
 ```bash
 npx playwright install chromium  # once per development machine

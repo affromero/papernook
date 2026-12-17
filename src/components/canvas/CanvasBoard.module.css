@@ -179,3 +179,20 @@
     display: none;
   }
 }
+
+@media (max-width: 640px) {
+  .toolbar {
+    padding: 0.35rem 0.65rem;
+  }
+
+  .toolbar button {
+    min-height: 38px;
+    padding: 0 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  .board {
+    border: 0;
+    border-radius: 0;
+  }
+}
