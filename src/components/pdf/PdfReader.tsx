@@ -452,14 +452,16 @@ export function PdfReader({
     pdfDocument,
     eventBus: viewerBus,
     enabled: !editable || editMode === "select",
+    bibliographyEndpoint,
     onCitation: (target) =>
       showReferencePreview(target.destination, target.entryText, target),
-    onBibliography: (bibliography) => {
+    onBibliography: (bibliography, { fromCache }) => {
       bibliographyRef.current = bibliography;
       window.dispatchEvent(
         new CustomEvent(BIBLIOGRAPHY_EVENT, { detail: bibliography }),
       );
       if (
+        fromCache ||
         !bibliographyEndpoint ||
         !pdfDocument ||
         bibliographyPutRef.current === pdfDocument

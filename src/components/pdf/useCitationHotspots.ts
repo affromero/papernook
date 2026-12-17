@@ -50,15 +50,74 @@ interface UseCitationHotspotsOptions {
   /** False while an annotation tool is active — hotspots must never steal
    * highlight/ink strokes. */
   enabled: boolean;
+  /**
+   * Optional server-cached bibliography endpoint. Checked first so repeat
+   * opens reuse the saved index without scanning PDF pages on the worker.
+   */
+  bibliographyEndpoint?: string;
   onCitation(target: CitationTarget): void;
-  /** Fired once per document when the bibliography scan lands, so the
-   * owner can resolve chat-originated citations against it. */
-  onBibliography?(bibliography: Bibliography): void;
+  /** Fired once per document when the bibliography lands (from cache or scan),
+   * so the owner can resolve chat-originated citations against it. */
+  onBibliography?(
+    bibliography: Bibliography,
+    meta: { fromCache: boolean },
+  ): void;
 }
 
 /** Only the trailing pages can hold a bibliography worth scanning. */
 const MAX_SCANNED_PAGES = 100;
 const HOVER_DELAY_MS = 180;
+const POST_PAINT_SCAN_DELAY_MS = 500;
+const FALLBACK_SCAN_DELAY_MS = 2_000;
+
+function parseCachedBibliography(
+  raw: unknown,
+  numPages: number,
+): Bibliography | null {
+  if (!raw || typeof raw !== "object") return null;
+  const candidate = raw as { style?: unknown; entries?: unknown };
+  if (candidate.style !== "numbered" && candidate.style !== "author-year") {
+    return null;
+  }
+  if (!Array.isArray(candidate.entries) || candidate.entries.length === 0) {
+    return null;
+  }
+  const entries: BibEntry[] = [];
+  for (const item of candidate.entries) {
+    if (!item || typeof item !== "object") return null;
+    const entry = item as Record<string, unknown>;
+    if (
+      typeof entry.pageNumber !== "number" ||
+      !Number.isInteger(entry.pageNumber) ||
+      entry.pageNumber < 1 ||
+      entry.pageNumber > numPages ||
+      typeof entry.x !== "number" ||
+      !Number.isFinite(entry.x) ||
+      typeof entry.y !== "number" ||
+      !Number.isFinite(entry.y) ||
+      typeof entry.text !== "string" ||
+      entry.text.length === 0 ||
+      (entry.surname !== null && typeof entry.surname !== "string") ||
+      (entry.year !== null && typeof entry.year !== "string") ||
+      (entry.suffix !== null && typeof entry.suffix !== "string") ||
+      (entry.number !== null &&
+        (typeof entry.number !== "number" || !Number.isInteger(entry.number)))
+    ) {
+      return null;
+    }
+    entries.push({
+      pageNumber: entry.pageNumber,
+      x: entry.x,
+      y: entry.y,
+      text: entry.text,
+      surname: entry.surname,
+      year: entry.year,
+      suffix: entry.suffix,
+      number: entry.number,
+    });
+  }
+  return { style: candidate.style, entries };
+}
 
 /** EventBus payloads are untyped; narrow by hand (no `any`). */
 function renderedTextLayer(
@@ -113,6 +172,7 @@ export function useCitationHotspots({
   pdfDocument,
   eventBus,
   enabled,
+  bibliographyEndpoint,
   onCitation,
   onBibliography,
 }: UseCitationHotspotsOptions): void {
@@ -139,6 +199,12 @@ export function useCitationHotspots({
     let disposed = false;
     let bibliography: Bibliography | null = null;
     let hoverTimer: number | null = null;
+    let scanHandle: number | null = null;
+    let fallbackHandle: number | null = null;
+    let pageRendered = false;
+    let scanWanted = false;
+    let scanStarted = false;
+    const abortController = new AbortController();
     const overlays = overlaysRef.current;
     // Text layers rendered before the bibliography scan finishes get
     // decorated as soon as it lands.
@@ -289,45 +355,106 @@ export function useCitationHotspots({
     const onScaleChanging = () => {
       removeOverlays();
     };
-    eventBus.on("textlayerrendered", onLayerRendered);
-    // The annotation layer renders after the text layer; re-decorating then
-    // lets the link-overlap filter see the links it must defer to.
-    eventBus.on("annotationlayerrendered", onLayerRendered);
-    eventBus.on("scalechanging", onScaleChanging);
+    const applyBibliography = (next: Bibliography, fromCache: boolean) => {
+      if (disposed || bibliography) return;
+      bibliography = next;
+      onBibliographyRef.current?.(next, { fromCache });
+      const layers = [...pendingLayers];
+      pendingLayers.clear();
+      for (const [pageNumber, layer] of layers) {
+        if (layer.isConnected) decorate(pageNumber, layer);
+      }
+    };
 
-    // Deferred to idle: the scan pulls text off up to 100 pages, which with
-    // a streaming document means competing with page 1 for both the worker
-    // and the bytes still in flight. Text layers rendered before it lands
-    // already queue in pendingLayers, so only the timing moves.
-    const startScan = () => {
+    const runScan = () => {
+      if (disposed || bibliography || scanStarted) return;
+      scanStarted = true;
+      if (scanHandle !== null) {
+        window.clearTimeout(scanHandle);
+        scanHandle = null;
+      }
+      if (fallbackHandle !== null) {
+        window.clearTimeout(fallbackHandle);
+        fallbackHandle = null;
+      }
       void scanBibliography(pdfDocument, () => disposed)
         .then((scanned) => {
           if (disposed || !scanned) return;
-          bibliography = scanned;
-          onBibliographyRef.current?.(scanned);
-          const layers = [...pendingLayers];
-          pendingLayers.clear();
-          for (const [pageNumber, layer] of layers) {
-            if (layer.isConnected) decorate(pageNumber, layer);
-          }
+          applyBibliography(scanned, false);
         })
         .catch((error: unknown) => {
           console.error("papernook: bibliography scan failed", error);
         });
     };
-    // A plain timeout, not requestIdleCallback: WebKit still does not
-    // implement it (TypeScript's DOM lib types it as always present, which
-    // is how it shipped and broke every Safari load), and the only thing
-    // this needs is to be off the first-render path.
-    const scanHandle = window.setTimeout(startScan, 500);
+
+    const scheduleScan = () => {
+      if (disposed || bibliography || scanStarted) return;
+      scanWanted = true;
+      if (pageRendered) {
+        if (scanHandle === null) {
+          scanHandle = window.setTimeout(runScan, POST_PAINT_SCAN_DELAY_MS);
+        }
+        return;
+      }
+      if (fallbackHandle === null) {
+        fallbackHandle = window.setTimeout(runScan, FALLBACK_SCAN_DELAY_MS);
+      }
+    };
+
+    // Listen immediately so a pagerendered event that fires while checking the
+    // server cache is never missed. Wait until the first page has painted
+    // before kicking off a multi-page bibliography scan on the pdf.js worker.
+    const onPageRendered = () => {
+      if (pageRendered) return;
+      pageRendered = true;
+      if (scanWanted && !bibliography && !scanStarted && scanHandle === null) {
+        scanHandle = window.setTimeout(runScan, POST_PAINT_SCAN_DELAY_MS);
+      }
+    };
+
+    eventBus.on("textlayerrendered", onLayerRendered);
+    // The annotation layer renders after the text layer; re-decorating then
+    // lets the link-overlap filter see the links it must defer to.
+    eventBus.on("annotationlayerrendered", onLayerRendered);
+    eventBus.on("scalechanging", onScaleChanging);
+    eventBus.on("pagerendered", onPageRendered);
+
+    if (bibliographyEndpoint) {
+      void fetch(bibliographyEndpoint, {
+        credentials: "include",
+        signal: abortController.signal,
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: unknown) => {
+          if (disposed) return;
+          const raw =
+            data && typeof data === "object" && "bibliography" in data
+              ? (data as { bibliography: unknown }).bibliography
+              : null;
+          const cached = parseCachedBibliography(raw, pdfDocument.numPages);
+          if (cached) {
+            applyBibliography(cached, true);
+            return;
+          }
+          scheduleScan();
+        })
+        .catch(() => {
+          if (!disposed) scheduleScan();
+        });
+    } else {
+      scheduleScan();
+    }
 
     return () => {
       disposed = true;
-      window.clearTimeout(scanHandle);
+      abortController.abort();
+      if (scanHandle !== null) window.clearTimeout(scanHandle);
+      if (fallbackHandle !== null) window.clearTimeout(fallbackHandle);
       eventBus.off("textlayerrendered", onLayerRendered);
       eventBus.off("annotationlayerrendered", onLayerRendered);
       eventBus.off("scalechanging", onScaleChanging);
+      eventBus.off("pagerendered", onPageRendered);
       removeOverlays();
     };
-  }, [eventBus, pdfDocument]);
+  }, [bibliographyEndpoint, eventBus, pdfDocument]);
 }

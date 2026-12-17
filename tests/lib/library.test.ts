@@ -493,6 +493,19 @@ describe("paper CRUD on disk", () => {
         [],
       ),
     ).toBeNull();
+    // An orphaned companion without a PDF must not mask a real matching paper.
+    lib.writeMeta("nlp", "aaa-orphan", {
+      ...lib.readMeta("nlp", "attention")!,
+      title: "Orphaned duplicate",
+    });
+    expect(
+      lib.findPaperBySource("https://arxiv.org/pdf/1706.03762", "1706.03762")
+        ?.slug,
+    ).toBe("attention");
+    // Omitting username never surfaces private inbox captures.
+    expect(
+      lib.findPaperBySource("https://example.com/paper.pdf?utm_source=test"),
+    ).toBeNull();
   });
 
   it("only lets the capture owner discard an inbox paper", async () => {

@@ -508,10 +508,22 @@ function unversionedArxivId(value: string | null | undefined): string | null {
   return value?.replace(/v\d+$/i, "") ?? null;
 }
 
+function metaMatchesSource(
+  meta: PaperMeta,
+  wantedUrl: string,
+  wantedArxiv: string | null,
+): boolean {
+  const paperArxiv = unversionedArxivId(meta.arxivId);
+  if (wantedArxiv && paperArxiv) return wantedArxiv === paperArxiv;
+  return canonicalSourceUrl(meta.sourceUrl) === wantedUrl;
+}
+
 /**
  * Find an existing confirmed or pending capture by stable source identity.
  * Callers matching many URLs pass a pre-listed `pool` so the library tree
- * is walked once, not once per lookup.
+ * is walked once, not once per lookup. Without `pool`, only `meta.json` is
+ * inspected until a match is found, avoiding summary reads and PDF stat calls
+ * for non-matching papers.
  */
 export function findPaperBySource(
   sourceUrl: string,
@@ -521,14 +533,56 @@ export function findPaperBySource(
 ): Paper | null {
   const wantedArxiv = unversionedArxivId(arxivId);
   const wantedUrl = canonicalSourceUrl(sourceUrl);
-  return (
-    (pool ?? [...listPapers(), ...listInbox()]).find((paper) => {
-      if (paper.topic === null && paper.meta.addedBy !== username) return false;
-      const paperArxiv = unversionedArxivId(paper.meta.arxivId);
-      if (wantedArxiv && paperArxiv) return wantedArxiv === paperArxiv;
-      return canonicalSourceUrl(paper.meta.sourceUrl) === wantedUrl;
-    }) ?? null
-  );
+  if (pool) {
+    return (
+      pool.find((paper) => {
+        if (paper.topic === null && paper.meta.addedBy !== username)
+          return false;
+        return metaMatchesSource(paper.meta, wantedUrl, wantedArxiv);
+      }) ?? null
+    );
+  }
+
+  let topics: fs.Dirent[];
+  try {
+    topics = fs.readdirSync(libraryRoot(), { withFileTypes: true });
+  } catch {
+    topics = [];
+  }
+  for (const topicEntry of topics) {
+    if (!topicEntry.isDirectory() || topicEntry.name === "_inbox") continue;
+    if (!isValidSlug(topicEntry.name)) continue;
+    const topicDir = path.join(libraryRoot(), topicEntry.name);
+    for (const entry of fs.readdirSync(topicDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !isValidSlug(entry.name)) continue;
+      const meta = readMeta(topicEntry.name, entry.name);
+      if (!meta || !metaMatchesSource(meta, wantedUrl, wantedArxiv)) continue;
+      const paper = loadPaper(topicEntry.name, entry.name);
+      if (paper) return paper;
+    }
+  }
+
+  if (username === undefined) return null;
+  let inboxEntries: fs.Dirent[];
+  try {
+    inboxEntries = fs.readdirSync(inboxRoot(), { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  for (const entry of inboxEntries) {
+    if (!entry.isDirectory() || !isValidSlug(entry.name)) continue;
+    const meta = readMeta(null, entry.name);
+    if (
+      !meta ||
+      meta.addedBy !== username ||
+      !metaMatchesSource(meta, wantedUrl, wantedArxiv)
+    ) {
+      continue;
+    }
+    const paper = loadPaper(null, entry.name);
+    if (paper) return paper;
+  }
+  return null;
 }
 
 /** A library-unique slug: appends -2, -3, … on collision anywhere. */

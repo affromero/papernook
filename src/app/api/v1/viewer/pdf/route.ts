@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { activeProfile } from "@/lib/auth/session";
 import { consumeRequestLimit } from "@/lib/auth/rate-limit";
-import { CaptureError, downloadPdf } from "@/lib/capture/download";
+import { CaptureError, streamPdf } from "@/lib/capture/download";
 
 export const dynamic = "force-dynamic";
 
@@ -45,27 +45,32 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     );
   }
   try {
-    const pdf = await downloadPdf(src.data);
-    const body = new Uint8Array(pdf.bytes);
-    return new NextResponse(body, {
+    const pdf = await streamPdf(src.data, request.signal);
+    const cacheable =
+      pdf.contentLength !== null &&
+      pdf.contentLength <= MAX_BROWSER_CACHEABLE_BYTES;
+    return new NextResponse(pdf.stream, {
       headers: {
         "content-type": "application/pdf",
         "content-disposition": "inline",
-        // Without this the body goes out chunked, leaving pdf.js unable to
-        // size its buffers or decide whether ranges are worth asking for.
-        "content-length": String(body.byteLength),
+        // Forward content-length when upstream sent an uncompressed length so
+        // pdf.js can size its progress and buffers without server buffering.
+        ...(pdf.contentLength !== null
+          ? { "content-length": String(pdf.contentLength) }
+          : {}),
         // Let the browser keep external PDFs for the session: every viewer
-        // load otherwise re-runs a full polite server-side download. Past
-        // the disk cache's per-entry ceiling the write fails instead
-        // (Chrome reports ERR_CACHE_WRITE_FAILURE) and can take the
-        // response down with it, so large papers are simply not offered.
-        "cache-control":
-          body.byteLength <= MAX_BROWSER_CACHEABLE_BYTES
-            ? "private, max-age=3600"
-            : "private, no-store",
+        // load otherwise re-runs a full server-side download. Past the disk
+        // cache's per-entry ceiling (or when the length is unknown) the write
+        // can fail with ERR_CACHE_WRITE_FAILURE, so do not offer caching.
+        "cache-control": cacheable
+          ? "private, max-age=3600"
+          : "private, no-store",
       },
     });
   } catch (error) {
+    if (request.signal.aborted) {
+      return new NextResponse(null, { status: 499 });
+    }
     if (error instanceof CaptureError) {
       return NextResponse.json({ error: error.message }, { status: 422 });
     }

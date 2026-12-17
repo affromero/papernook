@@ -1,6 +1,6 @@
 // Private documents live in IndexedDB. HTTP caches contain only a generic reader.
 const SHELL_CACHE = "papernook-shell-__OFFLINE_VERSION__";
-const STATIC_CACHE = "papernook-static-v1";
+const STATIC_CACHE = "papernook-static-v2";
 const PREFIX = "papernook-";
 
 self.addEventListener("install", (event) => {
@@ -114,12 +114,17 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(STATIC_CACHE);
+        const cached = await cache.match(request);
+        if (cached) return cached;
         try {
           const response = await fetch(request);
-          if (response.ok) await cache.put(request, response.clone());
+          const control = response.headers.get("cache-control") ?? "";
+          if (response.ok && /\bimmutable\b/i.test(control)) {
+            await cache.put(request, response.clone());
+          }
           return response;
         } catch {
-          return (await cache.match(request)) ?? Response.error();
+          return Response.error();
         }
       })(),
     );
