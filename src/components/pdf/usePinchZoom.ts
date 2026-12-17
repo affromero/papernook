@@ -4,28 +4,30 @@ import { useEffect, useRef, type RefObject } from "react";
 import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
 /**
- * Pencil mode reserves touch for pinch zoom while drawing. Comment mode
- * allows single-finger placement while retaining two-finger zoom.
+ * Two-finger touch pinch zooms the PDF viewer directly instead of magnifying
+ * browser chrome on phones and tablets. When `reserveSingleTouch` is true
+ * (Apple Pencil drawing mode without comment placement), single-finger touch
+ * is also blocked so palm contact never scrolls mid-stroke.
  */
 export function usePinchZoom(
   stageRef: RefObject<HTMLDivElement | null>,
   viewerRef: RefObject<PDFViewer | null>,
-  active: boolean,
-  allowSingleTouch = false,
+  reserveSingleTouch: boolean,
 ): void {
   const pinchDistanceRef = useRef<number | null>(null);
   const pinchGestureRef = useRef(false);
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || !active) return;
+    if (!stage) return;
     const reserveTouch = (event: TouchEvent) => {
       if (
-        allowSingleTouch &&
+        !reserveSingleTouch &&
         event.touches.length < 2 &&
         !pinchGestureRef.current
-      )
+      ) {
         return;
+      }
       event.preventDefault();
       event.stopPropagation();
     };
@@ -70,6 +72,11 @@ export function usePinchZoom(
       if (event.touches.length < 2) pinchDistanceRef.current = null;
       if (event.touches.length === 0) pinchGestureRef.current = false;
     };
+    // Prevent iOS Safari's native page-level pinch gesture from fighting
+    // viewer zoom when pinching inside the PDF stage.
+    const preventSafariGesture = (event: Event) => {
+      event.preventDefault();
+    };
     const options: AddEventListenerOptions = {
       capture: true,
       passive: false,
@@ -78,6 +85,12 @@ export function usePinchZoom(
     stage.addEventListener("touchmove", updateGesture, options);
     stage.addEventListener("touchend", endGesture, options);
     stage.addEventListener("touchcancel", endGesture, options);
+    stage.addEventListener("gesturestart", preventSafariGesture, {
+      passive: false,
+    });
+    stage.addEventListener("gesturechange", preventSafariGesture, {
+      passive: false,
+    });
     return () => {
       pinchDistanceRef.current = null;
       pinchGestureRef.current = false;
@@ -85,8 +98,10 @@ export function usePinchZoom(
       stage.removeEventListener("touchmove", updateGesture, options);
       stage.removeEventListener("touchend", endGesture, options);
       stage.removeEventListener("touchcancel", endGesture, options);
+      stage.removeEventListener("gesturestart", preventSafariGesture);
+      stage.removeEventListener("gesturechange", preventSafariGesture);
     };
-  }, [active, allowSingleTouch, stageRef, viewerRef]);
+  }, [reserveSingleTouch, stageRef, viewerRef]);
 
   // Desktop trackpad pinch arrives as a wheel event with ctrlKey set
   // (never as touches), so it stays active regardless of pencil mode.

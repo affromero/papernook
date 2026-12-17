@@ -37,7 +37,7 @@
 
 @media (max-width: 640px) {
   .root {
-    height: 100dvh;
+    height: var(--visual-vh, 100dvh);
     overflow: hidden;
     padding: var(--safe-top) 0 0;
     gap: 0;

@@ -340,4 +340,18 @@
     color: #8cc4a9;
     background: color-mix(in srgb, #78ae95 16%, transparent);
   }
+
+  .root[data-keyboard-open="true"] .mobileTabs,
+  .root[data-keyboard-open="true"] .toolbar {
+    display: none;
+  }
+
+  .root[data-keyboard-open="true"] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .root[data-keyboard-open="true"] .main,
+  .root[data-keyboard-open="true"] .chat {
+    grid-row: 1;
+  }
 }

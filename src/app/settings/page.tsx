@@ -132,7 +132,8 @@ export default async function SettingsPage() {
                         href={chromeExtensionGuide}
                         {...externalLinkProps(chromeExtensionGuide, base)}
                       >
-                        Set up extension <span aria-hidden="true">↗</span>
+                        Set up extension{" "}
+                        <span aria-hidden="true">{"↗\uFE0E"}</span>
                       </a>
                       <a className={styles.secondaryAction} href={bookmarklet}>
                         Bookmarklet fallback
@@ -160,7 +161,8 @@ export default async function SettingsPage() {
                         href={shortcutShareUrl}
                         {...externalLinkProps(shortcutShareUrl, base)}
                       >
-                        Get the Shortcut <span aria-hidden="true">↗</span>
+                        Get the Shortcut{" "}
+                        <span aria-hidden="true">{"↗\uFE0E"}</span>
                       </a>
                     )}
                     <p className={styles.serverHint}>

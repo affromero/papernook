@@ -840,7 +840,7 @@ function LicenseNotice({ title, detail }: { title: string; detail: string }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Get a key <span aria-hidden="true">↗</span>
+          Get a key <span aria-hidden="true">{"↗\uFE0E"}</span>
         </a>
       </div>
     </div>

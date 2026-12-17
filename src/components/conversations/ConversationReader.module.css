@@ -433,6 +433,10 @@ main.page {
 }
 
 @media (max-width: 640px) {
+  main.page {
+    height: var(--visual-vh, 100dvh);
+  }
+
   .mobileAccount > div {
     padding: 0.35rem 0.65rem;
   }

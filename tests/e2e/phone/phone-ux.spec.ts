@@ -109,10 +109,51 @@ test.describe("phone web and PWA experience", () => {
     await expect(
       page.getByRole("link", { name: "Canvas", exact: true }),
     ).toBeVisible();
+    const citeSummary = page.locator("summary", { hasText: "Cite" });
+    await citeSummary.click();
+    const citeOption = page.getByRole("button", { name: "Copy APA" });
+    await expect(citeOption).toBeVisible();
+    const citeBox = await citeOption.boundingBox();
+    expect(citeBox).not.toBeNull();
+    expect(citeBox!.x).toBeGreaterThanOrEqual(0);
+    expect(citeBox!.x + citeBox!.width).toBeLessThanOrEqual(390);
     await page.keyboard.press("Escape");
     await expect(
       page.getByRole("link", { name: "Canvas", exact: true }),
     ).toBeHidden();
+
+    // Two-finger pinch zooms the PDF on phone without Pencil mode, while
+    // single-finger touch stays free for native scrolling.
+    const pdfPage = page.locator(".pdfViewer .page").first();
+    const beforeWidth = (await pdfPage.boundingBox())!.width;
+    const pinchPrevented = await pdfPage.evaluate((element) => {
+      const send = (
+        type: string,
+        touches: { clientX: number; clientY: number }[],
+      ) => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, "touches", { value: touches });
+        element.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      return [
+        send("touchstart", [{ clientX: 120, clientY: 220 }]),
+        send("touchstart", [
+          { clientX: 120, clientY: 220 },
+          { clientX: 220, clientY: 220 },
+        ]),
+        send("touchmove", [
+          { clientX: 100, clientY: 220 },
+          { clientX: 260, clientY: 220 },
+        ]),
+        send("touchend", [{ clientX: 100, clientY: 220 }]),
+        send("touchend", []),
+      ];
+    });
+    expect(pinchPrevented).toEqual([false, true, true, true, true]);
+    await expect
+      .poll(async () => (await pdfPage.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(beforeWidth);
 
     // Expanding reader tools exposes annotation and zoom controls cleanly.
     await toolsToggle.click();

@@ -917,6 +917,16 @@
     border-radius: 14px;
   }
 
+  .previewPage {
+    height: auto;
+    aspect-ratio: 760 / 285;
+    max-height: 40dvh;
+  }
+
+  .previewPage canvas {
+    object-fit: contain;
+  }
+
   .commentDialog textarea {
     font-size: 16px;
   }

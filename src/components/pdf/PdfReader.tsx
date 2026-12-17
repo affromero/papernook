@@ -235,7 +235,7 @@ export function PdfReader({
     setDocumentGeneration,
   });
 
-  usePinchZoom(stageRef, pdfViewerRef, pencilMode, commentEnabled);
+  usePinchZoom(stageRef, pdfViewerRef, pencilMode && !commentEnabled);
 
   // Read-only readers have no edit mode, yet their text layer is just as
   // selectable; only the ink/highlight tools of an editable reader hide it.
@@ -763,7 +763,7 @@ export function PdfReader({
             aria-label="Open PDF in a new tab"
             title="Open PDF in a new tab"
           >
-            ↗
+            {"↗\uFE0E"}
           </a>
           <DocumentAppearanceSelect value={appearance} />
           {onClose && (
