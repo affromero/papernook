@@ -134,8 +134,9 @@ describe("documentation", () => {
     expect(new Set(screenshots).size).toBeGreaterThanOrEqual(8);
     for (const screenshot of screenshots) {
       const { width, height } = pngDimensions(screenshot);
+      const minWidth = /-(?:phone|mobile)\.png$/.test(screenshot) ? 360 : 500;
       expect(fs.statSync(screenshot).size).toBeGreaterThan(2_500);
-      expect(width).toBeGreaterThanOrEqual(500);
+      expect(width).toBeGreaterThanOrEqual(minWidth);
       expect(height).toBeGreaterThanOrEqual(350);
     }
   });

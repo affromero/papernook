@@ -134,3 +134,22 @@
   color: #a13a32;
   font-size: 0.84rem;
 }
+
+@media (max-width: 640px) {
+  .root {
+    width: calc(100% - 1.5rem);
+    padding: calc(0.75rem + var(--safe-top)) 0 calc(1.5rem + var(--safe-bottom));
+  }
+
+  .review input {
+    font-size: 16px;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .actions button {
+    flex: 1 1 auto;
+  }
+}

@@ -35,6 +35,26 @@
   }
 }
 
+@media (max-width: 640px) {
+  .root {
+    height: 100dvh;
+    overflow: hidden;
+    padding: var(--safe-top) 0 0;
+    gap: 0;
+  }
+
+  .chat {
+    gap: 0;
+  }
+
+  .summary {
+    max-height: 4.5rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.82rem;
+    border-bottom: 1px solid var(--paper-line);
+  }
+}
+
 :global(html[data-theme="dark"]) .root {
   --paper-line: rgba(237, 237, 237, 0.17);
   --paper-muted: rgba(237, 237, 237, 0.62);

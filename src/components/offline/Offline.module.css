@@ -151,3 +151,26 @@
   padding: 0.7rem 1rem;
   font-size: 0.85rem;
 }
+
+@media (max-width: 640px) {
+  .download {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    font-size: 0.74rem;
+  }
+
+  .download button {
+    min-height: 36px;
+    padding: 0.35rem 0.7rem;
+    white-space: nowrap;
+  }
+
+  .downloadDescription,
+  .download a {
+    white-space: nowrap;
+  }
+
+  .download a {
+    min-height: 36px;
+  }
+}

@@ -5,6 +5,7 @@ import { profilePageFiles } from "@/lib/auth/platform/page-access";
 import { listConversations } from "@/lib/conversations/store";
 import { conversationProvider } from "@/lib/conversations/shares/urls";
 import { AccountBar } from "@/components/profiles/AccountBar";
+import { PhoneBottomNav } from "@/components/navigation/PhoneBottomNav";
 import { LibraryNavigation } from "@/components/conversations/LibraryNavigation";
 import { ImportConversation } from "@/components/conversations/ImportConversation";
 import styles from "@/components/conversations/ConversationView.module.css";
@@ -101,6 +102,7 @@ export default async function Conversations({
         ))}
         {records.length === 0 && <p>No conversations found.</p>}
       </div>
+      <PhoneBottomNav />
     </main>
   );
 }

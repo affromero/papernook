@@ -279,3 +279,17 @@
     padding: 16px;
   }
 }
+
+@media (max-width: 640px) {
+  .root {
+    padding: 14px 14px calc(var(--phone-nav-height) + var(--safe-bottom) + 20px);
+  }
+
+  .root > .nav {
+    display: none;
+  }
+
+  .root > h1 {
+    font-size: 1.55rem;
+  }
+}

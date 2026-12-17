@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/components/profiles/ThemeToggle";
 import { originalWebUrl } from "@/lib/pdf/reader/source-link";
 import type { PaperMeta } from "@/lib/library/papers";
 import { CopySourceLinkButton } from "./CopySourceLinkButton";
+import { PaperHeaderShell } from "./PaperHeaderShell";
 import styles from "./PaperHeader.module.css";
 
 interface PaperHeaderProps {
@@ -28,7 +29,7 @@ export function PaperHeader({
   const sourceHref = originalWebUrl(meta.sourceUrl);
   const shared = sharedHref !== undefined;
   return (
-    <header className={styles.header}>
+    <PaperHeaderShell title={meta.title} shared={shared}>
       <div className={styles.utilityRow}>
         {shared ? (
           <span className={styles.back}>papernook</span>
@@ -112,6 +113,6 @@ export function PaperHeader({
           )}
         </div>
       </div>
-    </header>
+    </PaperHeaderShell>
   );
 }

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requestIdentity } from "@/lib/auth/access";
 import { LibraryView } from "@/components/library/LibraryView";
+import { PhoneBottomNav } from "@/components/navigation/PhoneBottomNav";
 import { AccountBar } from "@/components/profiles/AccountBar";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         captureToken={profile.captureToken}
         capability={admission.capability}
       />
+      <PhoneBottomNav />
     </main>
   );
 }

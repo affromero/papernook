@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { activeProfile } from "@/lib/auth/session";
 import { listTopics } from "@/lib/library/papers";
 import { ViewToggle } from "@/components/library/ViewToggle";
+import { PhoneBottomNav } from "@/components/navigation/PhoneBottomNav";
 import { DiscoverClient } from "./DiscoverClient";
 import styles from "./discover.module.css";
 
@@ -21,6 +22,7 @@ export default async function DiscoverPage() {
         captureToken={profile.captureToken}
         topics={listTopics()}
       />
+      <PhoneBottomNav />
     </main>
   );
 }

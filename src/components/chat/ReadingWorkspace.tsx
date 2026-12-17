@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { BookOpen, MessageSquare } from "lucide-react";
 import { CHAT_PROMPT_EVENT } from "@/lib/chat/paper-ref-events";
 import styles from "./ReadingWorkspace.module.css";
 
@@ -225,7 +226,8 @@ export function ReadingWorkspace({
             tabIndex={compactTab === "reading" ? 0 : -1}
             onClick={() => setCompactTab("reading")}
           >
-            Reading
+            <BookOpen className={styles.tabIcon} size={18} aria-hidden="true" />
+            <span>Reading</span>
           </button>
           <button
             id={chatTabId}
@@ -236,7 +238,12 @@ export function ReadingWorkspace({
             tabIndex={compactTab === "chat" ? 0 : -1}
             onClick={() => setCompactTab("chat")}
           >
-            Chat
+            <MessageSquare
+              className={styles.tabIcon}
+              size={18}
+              aria-hidden="true"
+            />
+            <span>Chat</span>
           </button>
         </div>
         <section

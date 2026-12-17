@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { activeProfile } from "@/lib/auth/session";
 import { ViewToggle } from "@/components/library/ViewToggle";
+import { PhoneBottomNav } from "@/components/navigation/PhoneBottomNav";
 import { GraphClient } from "./GraphClient";
 import styles from "./graph.module.css";
 
@@ -16,6 +17,7 @@ export default async function GraphPage() {
         <h1 className={styles.title}>How your papers relate</h1>
       </header>
       <GraphClient />
+      <PhoneBottomNav />
     </main>
   );
 }

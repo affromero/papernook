@@ -20,6 +20,7 @@ import { listCaptureJobs } from "@/lib/capture/jobs";
 import { CaptureJobs, type CaptureJobView } from "./CaptureJobs";
 import { InboxCardDelete } from "./InboxCardDelete";
 import { LibraryCitationExport } from "./LibraryCitationExport";
+import { LibraryFiltersMobile } from "./LibraryFiltersMobile";
 import styles from "./LibraryView.module.css";
 
 interface LibraryViewProps {
@@ -142,11 +143,13 @@ export function LibraryView({
           <ViewToggle active="library" />
           <ReviewStrip flagged={flagged} topics={topics} />
           <AddPaperBox captureToken={captureToken} />
-          <LibraryCitationExport
-            query={query}
-            tag={activeTag}
-            topic={activeTopic}
-          />
+          <div className={styles.desktopExport}>
+            <LibraryCitationExport
+              query={query}
+              tag={activeTag}
+              topic={activeTopic}
+            />
+          </div>
           <form className={styles.searchRow} action="/" method="get">
             <input
               className={styles.search}
@@ -157,6 +160,22 @@ export function LibraryView({
               aria-label="Search the library"
             />
           </form>
+          <LibraryFiltersMobile
+            topics={topics}
+            tags={tags}
+            activeTopic={activeTopic}
+            activeTag={activeTag}
+            inboxCount={inboxCount}
+            exportSlot={
+              activeTopic === "_inbox" ? null : (
+                <LibraryCitationExport
+                  query={query}
+                  tag={activeTag}
+                  topic={activeTopic}
+                />
+              )
+            }
+          />
 
           {activeTopic === "_inbox" && <CaptureJobs jobs={captureJobs} />}
           {papers.length === 0 ? (

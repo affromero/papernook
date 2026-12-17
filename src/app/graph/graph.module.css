@@ -21,3 +21,19 @@
   margin: 0;
   font-size: 1.15rem;
 }
+
+@media (max-width: 640px) {
+  .root {
+    height: 100dvh;
+    padding: calc(0.75rem + var(--safe-top)) 0.75rem
+      calc(var(--phone-nav-height) + var(--safe-bottom) + 0.6rem);
+  }
+
+  .header {
+    gap: 0.5rem;
+  }
+
+  .title {
+    font-size: 1.05rem;
+  }
+}

@@ -46,3 +46,11 @@
 .error {
   color: var(--error, #a4382d);
 }
+
+@media (max-width: 640px) {
+  .root {
+    margin-top: 0;
+    padding: 0.5rem 0.8rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  }
+}

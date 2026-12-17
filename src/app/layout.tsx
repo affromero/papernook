@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { PwaSetup } from "@/components/pwa/PwaSetup";
@@ -14,10 +14,25 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
+};
+
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   title: "papernook",
   description: "Your papers, annotated and understood, on your own server.",
+  appleWebApp: {
+    capable: true,
+    title: "papernook",
+    statusBarStyle: "default",
+  },
   icons: {
     icon: [{ url: "/icon.svg?v=papernook-1", type: "image/svg+xml" }],
     shortcut: "/icon.svg?v=papernook-1",

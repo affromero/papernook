@@ -17,6 +17,7 @@ import { CanvasLicenseCard } from "@/components/canvas/CanvasLicenseCard";
 import { captureBookmarklet } from "@/lib/capture/browser/submit";
 import { externalLinkProps } from "@/lib/external-link";
 import { OfflineStorage } from "@/components/offline/OfflineStorage";
+import { PhoneBottomNav } from "@/components/navigation/PhoneBottomNav";
 import styles from "./settings.module.css";
 
 export const dynamic = "force-dynamic";
@@ -381,6 +382,7 @@ export default async function SettingsPage() {
             </div>
           </div>
         </main>
+        <PhoneBottomNav />
       </>
     );
   });

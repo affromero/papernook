@@ -398,6 +398,45 @@
   }
 }
 
+@media (max-width: 640px) {
+  .root {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .header {
+    padding: 0.45rem 0.65rem;
+    gap: 0.35rem;
+  }
+
+  .chatSelect {
+    font-size: 16px;
+  }
+
+  .messages {
+    padding: 0.7rem 0.75rem;
+    overscroll-behavior: contain;
+  }
+
+  .userMsg,
+  .assistantMsg {
+    max-width: 92%;
+  }
+
+  .inputRow {
+    padding: 0.5rem 0.65rem;
+    gap: 0.45rem;
+    align-items: flex-end;
+  }
+
+  .input {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 0.55rem 0.7rem;
+  }
+}
+
 /* "Save as note" composes .deleteBtn and sits beside the × on finished
    assistant answers. */
 .assistantMsg .noteBtn {

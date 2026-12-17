@@ -431,3 +431,38 @@ main.page {
     display: none;
   }
 }
+
+@media (max-width: 640px) {
+  .mobileAccount > div {
+    padding: 0.35rem 0.65rem;
+  }
+
+  .header {
+    gap: 6px;
+    padding: 0.45rem 0.75rem 0.65rem;
+  }
+
+  .header > nav a {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .actions > a,
+  .actions > button,
+  .exportMenu summary {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+
+  .page .documentToolbar {
+    padding: 0.3rem 0.65rem;
+    gap: 0.4rem;
+    align-items: center;
+  }
+}

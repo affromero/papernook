@@ -97,3 +97,11 @@
 .error {
   color: #bc5146;
 }
+
+@media (max-width: 640px) {
+  .collaboration {
+    margin-bottom: 0;
+    padding: 0 0.8rem;
+    border-top: 0;
+  }
+}
