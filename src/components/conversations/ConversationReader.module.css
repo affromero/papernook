@@ -18,10 +18,12 @@
 .headerBody {
   display: contents;
 }
-.header > nav {
+.header > nav,
+.headerBody > nav {
   margin: 0;
 }
-.header > nav a {
+.header > nav a,
+.headerBody > nav a {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 0.8rem;
