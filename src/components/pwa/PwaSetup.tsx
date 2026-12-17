@@ -32,7 +32,9 @@ export function PwaSetup() {
   useEffect(() => {
     let active = true;
     let checking = false;
+    let recheck = false;
     let refreshing = false;
+    let retryTimer: number | null = null;
     let owner: string | null = null;
     const publicPage =
       pathname === "/login" ||
@@ -41,7 +43,11 @@ export function PwaSetup() {
       pathname === "/invite";
     if (pathname === "/login") void clearOfflineForAuthentication();
     async function check() {
-      if (checking || publicPage || !active) return;
+      if (publicPage || !active) return;
+      if (checking) {
+        recheck = true;
+        return;
+      }
       checking = true;
       try {
         const initialIdentity = await getOfflineIdentity().catch(() => null);
@@ -63,6 +69,10 @@ export function PwaSetup() {
           return;
         }
         if (connection.state === "online") {
+          if (retryTimer !== null) {
+            clearTimeout(retryTimer);
+            retryTimer = null;
+          }
           if (!initialIdentity) {
             setNotice(
               "Offline storage is unavailable in this browser. Your online library is available.",
@@ -104,6 +114,12 @@ export function PwaSetup() {
           setNotice(
             "Server unavailable. Your draft is still here. Open your downloaded library to read offline.",
           );
+          if (navigator.onLine && retryTimer === null) {
+            retryTimer = window.setTimeout(() => {
+              retryTimer = null;
+              void check();
+            }, 500);
+          }
           return;
         }
         if (navigator.serviceWorker?.controller)
@@ -119,6 +135,10 @@ export function PwaSetup() {
           setNotice(`Offline storage unavailable: ${offlineError(error)}`);
       } finally {
         checking = false;
+        if (recheck && active) {
+          recheck = false;
+          void check();
+        }
       }
     }
     const unsubscribe = subscribeOffline(() => {
@@ -142,6 +162,7 @@ export function PwaSetup() {
       active = false;
       unsubscribe();
       clearInterval(timer);
+      if (retryTimer !== null) clearTimeout(retryTimer);
       window.removeEventListener("online", onConnection);
       window.removeEventListener("offline", onConnection);
     };

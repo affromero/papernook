@@ -64,9 +64,9 @@ it("hides the household profile list when admission is revoked before its latest
   const admitted = fs.readFileSync(identity.file, "utf8");
   await access.logout(token!);
   const readFile = fsPromises.readFile;
-  // Serve the already-admitted filesystem snapshot for initialization and
-  // authentication, then expose the revocation on the page's latest read.
-  const admittedReads = [admitted, admitted];
+  // Serve the already-admitted filesystem snapshot for authentication,
+  // then expose the revocation on the page's latest read.
+  const admittedReads = [admitted];
   vi.spyOn(fsPromises, "readFile").mockImplementation((...args) => {
     if (String(args[0]) === identity.file && admittedReads.length)
       return Promise.resolve(admittedReads.shift()!);

@@ -18,23 +18,43 @@ function mockSession(signedIn: boolean): void {
 
 class FakeCaptureError extends Error {}
 
-function mockDownload(impl: () => Promise<{ bytes: Buffer }>): void {
+function streamFromText(text: string): ReadableStream<Uint8Array> {
+  const bytes = new TextEncoder().encode(text);
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes);
+      controller.close();
+    },
+  });
+}
+
+function mockStream(
+  impl: (
+    input: string,
+    signal?: AbortSignal,
+  ) => Promise<{
+    stream: ReadableStream<Uint8Array>;
+    contentLength: number | null;
+    finalUrl: string;
+    arxivId: string | null;
+  }>,
+): void {
   vi.doMock("@/lib/capture/download", () => ({
     CaptureError: FakeCaptureError,
-    downloadPdf: impl,
+    streamPdf: impl,
   }));
 }
 
-function get(src: string | null): NextRequest {
+function get(src: string | null, signal?: AbortSignal): NextRequest {
   const url = new URL("http://localhost/api/v1/viewer/pdf");
   if (src !== null) url.searchParams.set("src", src);
-  return new NextRequest(url);
+  return new NextRequest(url, signal ? { signal } : undefined);
 }
 
 describe("viewer PDF proxy", () => {
   it("requires a session", async () => {
     mockSession(false);
-    mockDownload(async () => {
+    mockStream(async () => {
       throw new Error("must not fetch");
     });
     const route = await import("@/app/api/v1/viewer/pdf/route");
@@ -45,7 +65,7 @@ describe("viewer PDF proxy", () => {
 
   it("rejects missing and non-http src URLs", async () => {
     mockSession(true);
-    mockDownload(async () => {
+    mockStream(async () => {
       throw new Error("must not fetch");
     });
     const route = await import("@/app/api/v1/viewer/pdf/route");
@@ -56,7 +76,7 @@ describe("viewer PDF proxy", () => {
 
   it("maps download failures to 422 with the message", async () => {
     mockSession(true);
-    mockDownload(async () => {
+    mockStream(async () => {
       throw new FakeCaptureError("That page has no PDF.");
     });
     const route = await import("@/app/api/v1/viewer/pdf/route");
@@ -69,7 +89,12 @@ describe("viewer PDF proxy", () => {
 
   it("streams fetched bytes back as an inline PDF", async () => {
     mockSession(true);
-    mockDownload(async () => ({ bytes: Buffer.from("%PDF-1.4 fake") }));
+    mockStream(async () => ({
+      stream: streamFromText("%PDF-1.4 fake"),
+      contentLength: "%PDF-1.4 fake".length,
+      finalUrl: "https://example.com/paper.pdf",
+      arxivId: null,
+    }));
     const route = await import("@/app/api/v1/viewer/pdf/route");
     const response = await route.GET(get("https://example.com/paper.pdf"));
     expect(response.status).toBe(200);
@@ -85,14 +110,50 @@ describe("viewer PDF proxy", () => {
 
   it("declines to have a huge paper written into the browser cache", async () => {
     mockSession(true);
-    const bytes = Buffer.alloc(17 * 1024 * 1024, "a");
-    mockDownload(async () => ({ bytes }));
+    const length = 17 * 1024 * 1024;
+    mockStream(async () => ({
+      stream: streamFromText("%PDF-1.4 huge"),
+      contentLength: length,
+      finalUrl: "https://example.com/huge.pdf",
+      arxivId: null,
+    }));
     const route = await import("@/app/api/v1/viewer/pdf/route");
     const response = await route.GET(get("https://example.com/huge.pdf"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(response.headers.get("content-length")).toBe(
-      String(bytes.byteLength),
+    expect(response.headers.get("content-length")).toBe(String(length));
+  });
+
+  it("omits content-length and disables browser caching when size is unknown", async () => {
+    mockSession(true);
+    mockStream(async () => ({
+      stream: streamFromText("%PDF-1.4 compressed"),
+      contentLength: null,
+      finalUrl: "https://example.com/compressed.pdf",
+      arxivId: null,
+    }));
+    const route = await import("@/app/api/v1/viewer/pdf/route");
+    const response = await route.GET(get("https://example.com/compressed.pdf"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-length")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(Buffer.from(await response.arrayBuffer()).toString()).toBe(
+      "%PDF-1.4 compressed",
     );
+  });
+
+  it("returns 499 cleanly when the client aborts before headers arrive", async () => {
+    mockSession(true);
+    const controller = new AbortController();
+    mockStream(async (_input, signal) => {
+      controller.abort();
+      signal?.throwIfAborted();
+      throw new Error("expected abort");
+    });
+    const route = await import("@/app/api/v1/viewer/pdf/route");
+    const response = await route.GET(
+      get("https://example.com/slow.pdf", controller.signal),
+    );
+    expect(response.status).toBe(499);
   });
 });

@@ -37,6 +37,12 @@ import type { ViewerEventBus } from "./useCitationHotspots";
 import { installDarkPdfRendering } from "./rendering/darkPdfRendering";
 
 const READING_POSITION_WRITE_DELAY_MS = 500;
+/**
+ * 512 KB range chunks cut range requests 8x vs pdf.js's 64 KB default, keep
+ * PDFs up to 1 MB to a single GET, and prevent large papers from triggering
+ * dozens of range round-trips (or hitting per-IP request limits).
+ */
+const PDF_RANGE_CHUNK_BYTES = 512 * 1024;
 
 export interface PdfReaderEditState {
   dirty: boolean;
@@ -294,6 +300,7 @@ export function usePdfDocument({
     let viewerCleanup: (() => void) | null = null;
     let positionWriteTimer: ReturnType<typeof setTimeout> | null = null;
     let remotePosition: ReadingPosition | null = null;
+    let onRemotePositionReady: (() => void) | null = null;
     const abortController = new AbortController();
 
     userMovedRef.current = false;
@@ -311,9 +318,89 @@ export function usePdfDocument({
       signal: abortController.signal,
     });
 
+    // Kick off lightweight metadata requests before dynamic-importing pdf.js so
+    // they overlap with bundle download/parse instead of forming a waterfall.
+    if (positionEndpoint) {
+      void fetch(positionEndpoint, {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: abortController.signal,
+      })
+        .then(async (response) => {
+          if (!response.ok) return;
+          const payload: unknown = await response.json();
+          const position =
+            payload && typeof payload === "object" && "position" in payload
+              ? readingPositionFromUnknown(payload.position)
+              : null;
+          if (!position || disposed) return;
+          remotePosition = position;
+          onRemotePositionReady?.();
+        })
+        .catch(() => {
+          // Resuming from localStorage alone is fine; the next move
+          // re-PUTs and heals the server copy.
+        });
+    }
+
+    // Only an editable PDF needs the save version up front, and one byte is
+    // enough to read it off the response headers. GET rather than HEAD, because
+    // HEAD applies a recent-write guard that answers 409 mid-save. Wrapped so
+    // an early failure never surfaces as an unhandled rejection before awaited.
+    type EtagProbeResult =
+      { ok: true; etag: string } | { ok: false; error: unknown };
+    const etagProbePromise: Promise<EtagProbeResult> | null = editable
+      ? fetch(src, {
+          headers: { range: "bytes=0-0" },
+          cache: "no-store",
+          credentials: "same-origin",
+          signal: abortController.signal,
+        })
+          .then((probe): EtagProbeResult => {
+            if (!probe.ok) {
+              return {
+                ok: false,
+                error: new Error(`PDF request failed with ${probe.status}.`),
+              };
+            }
+            const etag = normalizeEtag(probe.headers.get("etag"));
+            if (!etag) {
+              return {
+                ok: false,
+                error: new Error("The PDF did not include a save version."),
+              };
+            }
+            return { ok: true, etag };
+          })
+          .catch((error: unknown): EtagProbeResult => ({ ok: false, error }))
+      : null;
+
     void (async () => {
       try {
+        // pdf_viewer.mjs destructures globalThis.pdfjsLib at module evaluation
+        // time, so pdfjs-dist must finish evaluating first. Start loading the
+        // PDF worker and document right away so they overlap with pdf_viewer.
         const pdfjs = await import("pdfjs-dist");
+        if (disposed) return;
+
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+          "pdfjs-dist/build/pdf.worker.min.mjs",
+          import.meta.url,
+        ).toString();
+
+        // For range-capable endpoints (> 1 MB library PDFs), disableStream and
+        // disableAutoFetch cancel the full-body GET on headers and fetch only
+        // the 512 KB byte ranges needed for the visible page; saveDocument()
+        // pulls any remaining chunks on demand. Non-range responses (/viewer
+        // and <= 1 MB PDFs) still download cleanly in a single GET.
+        loadingTask = pdfjs.getDocument({
+          url: src,
+          withCredentials: true,
+          rangeChunkSize: PDF_RANGE_CHUNK_BYTES,
+          disableAutoFetch: true,
+          disableStream: true,
+        });
+
         const {
           EventBus,
           LinkTarget,
@@ -321,11 +408,10 @@ export function usePdfDocument({
           PDFLinkService,
           PDFViewer,
         } = await import("pdfjs-dist/web/pdf_viewer.mjs");
-
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-          "pdfjs-dist/build/pdf.worker.min.mjs",
-          import.meta.url,
-        ).toString();
+        if (disposed) {
+          await loadingTask.destroy();
+          return;
+        }
 
         const eventBus = new EventBus();
         const linkService = new PDFLinkService({
@@ -457,30 +543,7 @@ export function usePdfDocument({
             writeStoredReadingPosition(positionKey, remotePosition);
           }
         };
-        if (positionEndpoint) {
-          // Races the document load; whichever side finishes last
-          // reconciles (pagesinit below, or applyRemotePosition here).
-          void fetch(positionEndpoint, {
-            credentials: "same-origin",
-            cache: "no-store",
-            signal: abortController.signal,
-          })
-            .then(async (response) => {
-              if (!response.ok) return;
-              const payload: unknown = await response.json();
-              const position =
-                payload && typeof payload === "object" && "position" in payload
-                  ? readingPositionFromUnknown(payload.position)
-                  : null;
-              if (!position || disposed) return;
-              remotePosition = position;
-              applyRemotePosition();
-            })
-            .catch(() => {
-              // Resuming from localStorage alone is fine; the next move
-              // re-PUTs and heals the server copy.
-            });
-        }
+        onRemotePositionReady = applyRemotePosition;
         const onPagesInit = () => {
           pagesInitDone = true;
           const restore = restoreViewRef.current;
@@ -596,46 +659,17 @@ export function usePdfDocument({
           { signal: abortController.signal },
         );
 
-        // The document is left to pdf.js so it can stream: awaiting a full
-        // arrayBuffer() here would hold the first page hostage to the last
-        // byte of a 20 MB paper. Only an editable PDF needs the save
-        // version up front, and one byte is enough to read it off the
-        // response headers. GET rather than HEAD, because HEAD applies a
-        // recent-write guard that answers 409 mid-save.
-        if (editable) {
-          const probe = await fetch(src, {
-            headers: { range: "bytes=0-0" },
-            cache: "no-store",
-            credentials: "same-origin",
-            signal: abortController.signal,
-          });
-          if (!probe.ok) {
-            throw new Error(`PDF request failed with ${probe.status}.`);
-          }
-          const etag = normalizeEtag(probe.headers.get("etag"));
-          if (!etag) {
-            throw new Error("The PDF did not include a save version.");
-          }
-          etagRef.current = etag;
-        }
-        // Auto-fetch stays on, so the rest of the file keeps streaming in
-        // the background and `saveDocument()` never stalls waiting for
-        // chunks. Page 1 arrives early because captured PDFs are linearized.
-        // ponytail: two knowingly-unpinned edges. The revision is not pinned
-        // across pdf.js's range requests, so a WebDAV overwrite mid-load can
-        // mix two revisions into one render — the 30s version poll remounts
-        // the document and if-match still guards every save; pin it with
-        // `?v=<etag>` + a 412 if that ever bites. And if a paper still paints
-        // late, `disableAutoFetch: true` narrows the fetch to the current
-        // view at the cost of a slower first save.
-        loadingTask = pdfjs.getDocument({
-          url: src,
-          withCredentials: true,
-        });
-        const document = await loadingTask.promise;
+        const [document, probeResult] = await Promise.all([
+          loadingTask.promise,
+          etagProbePromise,
+        ]);
         if (disposed) {
           await loadingTask.destroy();
           return;
+        }
+        if (probeResult) {
+          if (!probeResult.ok) throw probeResult.error;
+          etagRef.current = probeResult.etag;
         }
         documentRef.current = document;
         setPdfDocument(document);
@@ -812,6 +846,7 @@ export function usePdfDocument({
           removeDarkRendering();
         };
       } catch (error) {
+        void loadingTask?.destroy();
         if (
           !disposed &&
           (!(error instanceof Error) || error.name !== "AbortError")

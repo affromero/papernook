@@ -243,13 +243,6 @@ export class PapernookIdentityStore {
     });
   }
 
-  private async initialize(): Promise<void> {
-    if (
-      !(await this.storage.read()).access.initializations.includes(ACCESS_READY)
-    )
-      throw new Error("Initialize canonical access before starting Papernook.");
-  }
-
   /** Create canonical access and AI state before admitting traffic. */
   async initializeCanonical(): Promise<void> {
     this.initializing ??= this.prepareCanonicalState().finally(() => {
@@ -259,11 +252,11 @@ export class PapernookIdentityStore {
   }
 
   private async prepareCanonicalState(): Promise<void> {
-    if (
-      !(await this.storage.read()).access.initializations.includes(ACCESS_READY)
-    )
+    let state = await this.storage.read();
+    if (!state.access.initializations.includes(ACCESS_READY)) {
       await this.createCanonicalState();
-    const state = await this.storage.read();
+      state = await this.storage.read();
+    }
     const owner = state.access.principals.find(
       (principal) => principal.role === "owner",
     );
@@ -293,8 +286,10 @@ export class PapernookIdentityStore {
   }
 
   async read(): Promise<IdentityState> {
-    await this.initialize();
-    return this.storage.read();
+    const state = await this.storage.read();
+    if (!state.access.initializations.includes(ACCESS_READY))
+      throw new Error("Initialize canonical access before starting Papernook.");
+    return state;
   }
 
   /** Atomic metadata snapshot for synchronous filesystem readers after startup migration. */
