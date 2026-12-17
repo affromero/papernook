@@ -2,6 +2,45 @@
 
 All notable changes to Papernook are documented in this file.
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- Add a mobile-first phone web and PWA app shell (`<= 640px`) across
+  Papernook with safe-area insets, bottom navigation, collapsible library
+  filters and topic chips, a compact expandable paper and conversation header,
+  bottom `Reading / Chat` switching, expandable PDF tools, two-finger PDF
+  pinch zoom, and virtual-keyboard viewport handling.
+  ([#132](https://github.com/affromero/papernook/pull/132), closes [#131](https://github.com/affromero/papernook/issues/131))
+- Route host CLI providers through the Sidedoor CLI bridge and add Antigravity
+  (`agy`) as a supported AI provider.
+  ([#128](https://github.com/affromero/papernook/pull/128), closes [#127](https://github.com/affromero/papernook/issues/127))
+
+### Changed
+
+- Speed up opening library and external PDFs by streaming external viewer
+  downloads, eliminating reader startup waterfalls, switching large library
+  PDFs to 512 KB on-demand range chunks, reusing cached bibliographies, and
+  caching immutable static assets cache-first in the service worker.
+  ([#130](https://github.com/affromero/papernook/pull/130), closes [#129](https://github.com/affromero/papernook/issues/129))
+- Publish verified `linux/arm64` container images and retain rollback tags per
+  architecture.
+  ([`c9662ca`](https://github.com/affromero/papernook/commit/c9662ca))
+- Enlarge touch chat message actions to 32px, prevent paper summary flex
+  clipping on iPad landscape, and prevent adjacent label overlap in the
+  relationship graph.
+  ([#132](https://github.com/affromero/papernook/pull/132))
+
+### Fixed
+
+- Retry offline session probes promptly after reconnect and recheck when an
+  `online` event arrives mid-probe.
+  ([#130](https://github.com/affromero/papernook/pull/130), closes [#129](https://github.com/affromero/papernook/issues/129))
+- Reject missing sanitized preview fragments and update Sidedoor, npm
+  dependencies, security advisories (`semver`, `cross-spawn`), and GitHub
+  Actions.
+  ([#116](https://github.com/affromero/papernook/pull/116), closes [#115](https://github.com/affromero/papernook/issues/115); [#118](https://github.com/affromero/papernook/pull/118), closes [#117](https://github.com/affromero/papernook/issues/117); [#119](https://github.com/affromero/papernook/pull/119); [#120](https://github.com/affromero/papernook/pull/120); [#121](https://github.com/affromero/papernook/pull/121); [#123](https://github.com/affromero/papernook/pull/123); [#124](https://github.com/affromero/papernook/pull/124); [#125](https://github.com/affromero/papernook/pull/125); [#126](https://github.com/affromero/papernook/pull/126); [`419a4d9`](https://github.com/affromero/papernook/commit/419a4d9); [`30ca487`](https://github.com/affromero/papernook/commit/30ca487))
+
 ## [0.5.0] - 2026-11-22
 
 ### Added
