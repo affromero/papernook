@@ -171,6 +171,7 @@ test("XML colors, saved diagrams, and link previews remain readable on desktop a
   page,
   browserName,
 }) => {
+  if (browserName === "chromium") await page.clock.install();
   await restoreMayaSession(page);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
@@ -239,9 +240,14 @@ test("XML colors, saved diagrams, and link previews remain readable on desktop a
       ),
     );
     expect(new Set(colors).size).toBe(3);
-    await scroll
-      .getByRole("button", { name: "Copy code", exact: true })
-      .click();
+    const copyCode = scroll.getByRole("button", {
+      name: "Copy code",
+      exact: true,
+    });
+    // Keep the brief copy confirmation visible across both screenshots.
+    if (browserName === "chromium")
+      await page.clock.pauseAt(Date.now() + 60_000);
+    await copyCode.click();
     expect(
       await page.evaluate(() => sessionStorage.getItem("copied-link-or-code")),
     ).toBe(xml);
@@ -278,6 +284,13 @@ test("XML colors, saved diagrams, and link previews remain readable on desktop a
         ),
       ).toBe(href);
       if (browserName === "chromium") {
+        await expect(copyCode).toHaveText("Copied");
+        await expect(
+          preview.getByRole("button", {
+            name: "Copy link URL (copied)",
+            exact: true,
+          }),
+        ).toBeVisible();
         const message = scroll
           .locator("details[data-message-role=assistant]")
           .last();
