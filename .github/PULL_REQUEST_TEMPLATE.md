@@ -55,16 +55,17 @@ Write "None" if there is no data or compatibility impact. -->
 
 ## Review assistance
 
-Choose one option for unfinished work and changes requested during review.
+Choose one option if you have a preference. Leaving this blank or omitting
+the section means no preference. In that case, maintainers may make follow-up
+changes within the PR's scope, including with AI agents, without asking first.
 
-- [ ] Maintainers may use AI agents to finish the work and prepare follow-up
-      changes within the scope below. I will review the result.
-- [ ] I will make the follow-up changes myself. Please leave review comments only.
-- [ ] Please ask me before preparing follow-up changes.
+- [ ] No preference.
+- [ ] Maintainers may use AI agents to prepare changes. I'd like to review them.
+- [ ] Maintainers may finish the work with AI agents without further review from me.
+- [ ] I'll make the changes myself. Please leave review comments only.
+- [ ] Please ask me before preparing changes.
 
-Scope, acceptance criteria, and files or behavior that should stay unchanged:
+<!-- Note any constraints, acceptance criteria, or files to leave unchanged. -->
 
-<!-- Describe your constraints, or write "No additional constraints." -->
-
-If the choice is blank or conflicting, maintainers will ask before preparing changes.
-This choice does not approve merging the PR.
+Maintainers will respect stated limits and ask if instructions conflict.
+Merge decisions are separate.
