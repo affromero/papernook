@@ -580,13 +580,21 @@ test.describe.serial("documentation journeys and screenshots", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 834, height: 1112 });
-    await page.route(
-      "**/api/v1/papers/machine-learning/attention-is-all-you-need/position",
-      async (route) => {
-        if (route.request().method() !== "GET") return route.continue();
-        await route.fulfill({ json: { position: null } });
-      },
-    );
+    // A delayed save can otherwise carry this pinch zoom into the next test.
+    await page
+      .context()
+      .route(
+        "**/api/v1/papers/machine-learning/attention-is-all-you-need/position",
+        async (route) => {
+          if (route.request().method() === "GET") {
+            await route.fulfill({ json: { position: null } });
+          } else if (route.request().method() === "PUT") {
+            await route.fulfill({ json: { ok: true } });
+          } else {
+            await route.continue();
+          }
+        },
+      );
     await loginAsMaya(page);
     await expect(page).toHaveScreenshot(["product", "library-tablet.png"], {
       animations: "disabled",
