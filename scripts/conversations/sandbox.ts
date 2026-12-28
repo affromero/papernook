@@ -35,7 +35,6 @@ async function render(): Promise<void> {
       securityLevel: "strict",
       suppressErrorRendering: true,
       maxTextSize: 100_000,
-      htmlLabels: false,
     });
     const result = await mermaid.render("imported-diagram", source);
     const fragment = DOMPurify.sanitize(result.svg, {
