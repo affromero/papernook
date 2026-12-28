@@ -54,7 +54,10 @@
     "thesidedoor-core": {
       "zod": "$zod"
     },
-    "ws@^8.0.0": "8.23.0"
+    "ws@^8.0.0": "8.23.0",
+    "htmlparser2": {
+      "domutils": "^4.1.2"
+    }
   },
   "dependencies": {
     "@babel/standalone": "8.1.7",
