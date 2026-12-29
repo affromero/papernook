@@ -81,9 +81,9 @@ tree.
 - `WEBDAV_PASS` is unique and stored outside Git. `SESSION_SECRET` is optional;
   when unset, Papernook generates and preserves
   it in `data/session-secret`.
-- `TRUSTED_PROXY_HOPS` matches the number of reverse proxies in front of the
-  app. Keep the default `1` for a single Caddy, and set it to `0` when the app
-  port is published directly.
+- Set [`TRUSTED_PROXY_HOPS`](public-exposure.md#proxy-trust) to the number
+  of trusted entries at the end of `X-Forwarded-For`. Set `1` for a single
+  Caddy and `0` if clients reach the app directly.
 - CLI AI providers are allowed. The admin's provider selection in Settings is
   the consent to use Claude Code or Codex.
 - Review logs and repeated `429` responses. Put edge rate limiting or fail2ban

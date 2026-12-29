@@ -9,7 +9,7 @@ import { dataRoot } from "../data-dir";
 import { PapernookIdentityStore } from "./identity-store";
 import { profileCapability } from "./profile-capability";
 import { accessOrigins } from "./platform/configuration";
-import { clientIp } from "./request-security";
+import { signInClient } from "./request-security";
 
 export const ACCESS_COOKIE = "papernook_access";
 let instance:
@@ -106,10 +106,6 @@ export function accessHandler() {
     allowOriginlessJsonClients: true,
     cookieName: ACCESS_COOKIE,
   });
-  // The sign-in limit per visitor needs the visitor's address. A visitor
-  // without a trusted address gets none, so strangers never share a bucket.
-  return (request: Request, action: string): Promise<Response> => {
-    const ip = clientIp(request);
-    return handle(request, action, ip === "unknown" ? undefined : ip);
-  };
+  return (request: Request, action: string): Promise<Response> =>
+    handle(request, action, signInClient(request));
 }

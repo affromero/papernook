@@ -100,12 +100,30 @@ share id is the capability to read that one shared paper.
   credentials and can be rotated in Settings.
 - **Add edge controls when needed.** A Caddy rate-limit plugin or fail2ban can
   protect the authentication endpoints before requests reach the app.
-- **Configure proxy trust exactly.** `TRUSTED_PROXY_HOPS` is the number of
-  reverse proxies in front of the app. Its default is `1` for a single Caddy.
-  Set it to `0` if the app port is published directly so forged
-  `X-Forwarded-For` values cannot create fresh rate-limit buckets.
+- **Check [proxy trust](#proxy-trust).** Only your reverse proxy should be
+  able to reach the app port when forwarded addresses are enabled.
 - **Choose agent providers deliberately.** Claude Code and Codex CLI providers
   are allowed. Selecting one in Settings records the admin's consent.
+
+## Proxy trust
+
+Set `TRUSTED_PROXY_HOPS` explicitly to enable the household password limit
+of five failures per network. Use `1` when Caddy replaces `X-Forwarded-For`
+with one visitor address. If a chain of trusted proxies appends addresses,
+count those entries from the right. With `2`, the last two entries must
+both be IP addresses and the app uses the first of those two. Set `0` when
+clients can reach the app directly.
+
+All visitors share ten failed household password attempts per 15 minutes.
+One IPv4 address or IPv6 /64 can use five of those attempts. This includes
+signing in while creating a profile. People sharing a network share its
+allowance. Passkeys remain available.
+
+If the hop count is missing or invalid, only the short request limits
+use the existing proxy default. A missing or invalid trusted address or
+a `CF-Worker` header also leaves the household total in effect without
+charging a network. After an upgrade, let any active 15-minute window
+expire before rolling back to a version that drops network records.
 
 ## Final check
 
