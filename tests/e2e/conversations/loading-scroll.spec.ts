@@ -102,9 +102,11 @@ test("reading earlier follow-up text stays in place while a reply streams and fi
     await expect
       .poll(() => scroll.evaluate((element) => element.scrollTop))
       .toBeGreaterThan(500);
-    await scroll.evaluate((element) => {
-      element.scrollTop = 0;
-    });
+    // Assigning scrollTop can move the viewport before the reader receives
+    // the scroll event. Scroll the way a reader does before the next delta.
+    await scroll.hover();
+    const height = await scroll.evaluate((element) => element.scrollHeight);
+    await page.mouse.wheel(0, -height);
     await expect
       .poll(() => scroll.evaluate((element) => element.scrollTop))
       .toBeLessThan(10);
