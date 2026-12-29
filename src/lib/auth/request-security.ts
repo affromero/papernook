@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
 
 const IP_RE = /^[0-9a-f:.]{2,64}$/i;
@@ -40,6 +41,38 @@ export function clientIp(request: Pick<Request, "headers">): string {
   return candidate && IP_RE.test(candidate)
     ? candidate.toLowerCase()
     : "unknown";
+}
+
+/**
+ * Sidedoor uses this key across sign-in forms for one minute. Only a
+ * literal IP also counts toward the household's network limit. Keep the
+ * existing short limit on implicit installations without treating a
+ * guessed proxy count as verification.
+ */
+export function signInClient(
+  request: Pick<Request, "headers">,
+): string | undefined {
+  const hops = trustedProxyHops();
+  if (hops === 0 || request.headers.has("cf-worker")) return undefined;
+  if (process.env.TRUSTED_PROXY_HOPS !== String(hops)) {
+    const ip = clientIp(request);
+    return isIP(ip) ? `request:${ip}` : undefined;
+  }
+
+  // Empty hops must keep their place or an earlier, untrusted value can
+  // move into the trusted suffix.
+  const tail = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")
+    .slice(-hops)
+    .map((value) => value.trim());
+  if (
+    tail?.length !== hops ||
+    tail.some((value) => value.includes("%") || !isIP(value))
+  ) {
+    return undefined;
+  }
+  return tail[0].toLowerCase();
 }
 
 /**

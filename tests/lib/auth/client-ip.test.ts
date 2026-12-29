@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { clientIp } from "@/lib/auth/request-security";
+import { clientIp, signInClient } from "@/lib/auth/request-security";
 
 function withHeaders(headers: Record<string, string>): NextRequest {
   return new NextRequest("http://papernook.test/api/v1/access/household", {
@@ -60,6 +60,49 @@ describe("clientIp trust boundary", () => {
     expect(clientIp(withHeaders({ "x-forwarded-for": "not an ip" }))).toBe(
       "unknown",
     );
+  });
+});
+
+describe("sign-in proxy trust", () => {
+  it("uses only the configured suffix of an appended chain", () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "2");
+    const request = withHeaders({
+      "x-forwarded-for": "unknown, 2001:DB8::A, 192.0.2.1",
+      "x-real-ip": "203.0.113.4",
+    });
+    expect(signInClient(request)).toBe("2001:db8::a");
+  });
+
+  it.each([
+    "203.0.113.1",
+    "203.0.113.1, , 192.0.2.1",
+    "203.0.113.1, 192.0.2.1,",
+    "203.0.113.1, 999.0.0.1",
+    "203.0.113.1, fe80::1%en0",
+    "127.0.0.1:1234, 192.0.2.1",
+  ])("rejects a missing or invalid trusted hop in %s", (chain) => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "2");
+    const request = withHeaders({ "x-forwarded-for": chain });
+    expect(signInClient(request)).toBeUndefined();
+  });
+
+  it("does not trust worker subrequests or a standalone real IP header", () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
+    const worker = withHeaders({
+      "cf-worker": "worker.example",
+      "x-forwarded-for": "203.0.113.1",
+    });
+    expect(signInClient(worker)).toBeUndefined();
+    expect(
+      signInClient(withHeaders({ "x-real-ip": "203.0.113.1" })),
+    ).toBeUndefined();
+  });
+
+  it("does not assign an address when there is no proxy", () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "0");
+    expect(
+      signInClient(withHeaders({ "x-forwarded-for": "203.0.113.1" })),
+    ).toBeUndefined();
   });
 });
 
