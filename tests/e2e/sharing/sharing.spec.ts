@@ -367,7 +367,12 @@ test("requires approval, attributes shared annotations, publishes chats and enfo
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await saveAnnotations(page, copyBase);
   await page.getByRole("button", { name: "Draw", exact: true }).click();
-  const box = (await page.locator(".pdfViewer .page").first().boundingBox())!;
+  // PDF.js can repaint the page before it starts accepting ink strokes.
+  const pdfPage = page.locator(".pdfViewer .page").first();
+  await expect(
+    pdfPage.locator(".annotationEditorLayer.inkEditing"),
+  ).toBeVisible();
+  const box = (await pdfPage.boundingBox())!;
   await page.mouse.move(box.x + 260, box.y + 240);
   await page.mouse.down();
   await page.mouse.move(box.x + 310, box.y + 260, { steps: 6 });
