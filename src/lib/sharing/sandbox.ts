@@ -85,7 +85,7 @@ async function runWorker(
       process.execPath,
       [
         "--max-old-space-size=256",
-        "--experimental-permission",
+        "--permission",
         `--allow-fs-read=${worker}`,
         worker,
       ],

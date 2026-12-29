@@ -47,6 +47,36 @@ afterEach(() => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
+it("lets the PDF worker load its bundle but denies access to neighboring files", async () => {
+  const { renderSharedExercises } = await import("@/lib/sharing/sandbox");
+  const scripts = path.join(directory, "scripts");
+  fs.mkdirSync(scripts);
+  fs.writeFileSync(path.join(scripts, "private.txt"), "fixture");
+  fs.writeFileSync(
+    path.join(scripts, "sharing-worker.cjs"),
+    `const fs = require("node:fs");
+     const path = require("node:path");
+     let result = "read succeeded";
+     try {
+       fs.readFileSync(path.join(__dirname, "private.txt"));
+     } catch (error) {
+       result = error.code;
+     }
+     process.stdin.resume();
+     process.stdin.on("end", () => {
+       process.stdout.write(JSON.stringify({ ok: false, status: 403, message: result }));
+     });`,
+  );
+  // Match the canonical working directory even when the temp root is a symlink.
+  vi.spyOn(process, "cwd").mockReturnValue(fs.realpathSync(directory));
+  await expect(
+    renderSharedExercises(null, "Practice", []),
+  ).rejects.toMatchObject({
+    status: 403,
+    message: "ERR_ACCESS_DENIED",
+  });
+});
+
 describe("collaboration admission and authority", () => {
   it("bounds storage for pending withdrawals while permanently revoking approved departures", async () => {
     const f = await fixture();
