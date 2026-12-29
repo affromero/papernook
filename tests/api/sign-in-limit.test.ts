@@ -20,18 +20,19 @@ afterEach(() => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-async function login(name: string, address?: string) {
+async function login(name: string | null, address?: string) {
   const { POST } = await import("@/app/api/v1/access/[action]/route");
+  const action = name === null ? "household" : "login";
   return POST(
-    new Request("http://localhost/api/v1/access/login", {
+    new Request(`http://localhost/api/v1/access/${action}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(address && { "X-Forwarded-For": `192.0.2.1, ${address}` }),
       },
-      body: JSON.stringify({ name, password: "wrong" }),
+      body: JSON.stringify({ name: name ?? undefined, password: "wrong" }),
     }),
-    { params: Promise.resolve({ action: "login" }) },
+    { params: Promise.resolve({ action }) },
   );
 }
 
@@ -43,6 +44,17 @@ it("limits the eleventh sign-in from one address and still accepts attempts from
   expect(limited.status).toBe(429);
   expect(limited.headers.has("Retry-After")).toBe(true);
   expect((await login("reader10", "203.0.113.2")).status).toBe(401);
+});
+
+it("applies the same address limit to the household password form", async () => {
+  for (let i = 0; i < 9; i++) {
+    expect((await login(`reader${i}`, "203.0.113.1")).status).toBe(401);
+  }
+  expect((await login(null, "203.0.113.1")).status).toBe(401);
+  const limited = await login(null, "203.0.113.1");
+  expect(limited.status).toBe(429);
+  expect(limited.headers.has("Retry-After")).toBe(true);
+  expect((await login(null, "203.0.113.2")).status).toBe(401);
 });
 
 async function createProfile(address: string) {
@@ -69,10 +81,13 @@ it("counts the household sign-in of profile creation toward the same address lim
   expect(limited.headers.has("Retry-After")).toBe(true);
 });
 
-it("does not group sign-ins without a trusted address as one visitor", async () => {
-  for (let i = 0; i < 11; i++) {
+it("uses only the global limit without a trusted address", async () => {
+  for (let i = 0; i < 60; i++) {
     expect((await login(`reader${i}`)).status).toBe(401);
   }
+  const limited = await login("reader60");
+  expect(limited.status).toBe(429);
+  expect(limited.headers.has("Retry-After")).toBe(true);
 });
 
 it("ignores the forwarded address when no proxy is trusted", async () => {
