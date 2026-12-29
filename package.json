@@ -48,16 +48,16 @@
   },
   "overrides": {
     "braces": "https://github.com/affromero/braces/archive/ab55ec393269eeed9af90b2ae9a7c6faa41064df.tar.gz",
+    "htmlparser2": {
+      "domutils": "^4.1.2"
+    },
     "katex": "$katex",
     "minimatch@^10.0.0": "11.0.10",
     "postcss": "^8.5.17",
     "thesidedoor-core": {
       "zod": "$zod"
     },
-    "ws@^8.0.0": "8.23.0",
-    "htmlparser2": {
-      "domutils": "^4.1.2"
-    }
+    "ws@^8.0.0": "8.23.0"
   },
   "dependencies": {
     "@babel/standalone": "8.1.9",
@@ -127,7 +127,8 @@
     "prettier": "^3.10.3",
     "sort-package-json": "^4.2.0",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=22.22"
