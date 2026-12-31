@@ -52,12 +52,12 @@
       "domutils": "^4.1.2"
     },
     "katex": "$katex",
-    "minimatch@^10.0.0": "11.0.10",
+    "minimatch@^10.0.0": "11.0.25",
     "postcss": "^8.5.17",
     "thesidedoor-core": {
       "zod": "$zod"
     },
-    "ws@^8.0.0": "8.23.0"
+    "ws@^8.0.0": "8.23.4"
   },
   "dependencies": {
     "@babel/standalone": "8.1.9",
